@@ -453,7 +453,7 @@
             color: #9aa5b8;
         }
 
-        .target-language input {
+        .target-language input, .target-language select {
             background: #101827;
             border: 1px solid #52627c;
             color: #f5f7fa;
@@ -470,6 +470,11 @@
         .btn-primary { background: #ffb14a; color: #172033; font-weight: 700; }
         .btn-secondary { color: #ffb14a; border-color: #ffb14a; }
         .subtitle-item { border-color: #34445d; }
+
+        .language-switcher { direction: ltr; display: flex; justify-content: flex-start; gap: 8px; margin-bottom: 16px; }
+        .provider-help { display: none; background: rgba(114,183,255,.08); border: 1px solid #3f638a; border-radius: 10px; padding: 12px; color: #c5cfdd; line-height: 1.8; }
+        .provider-help a { color: #72b7ff; }
+        [dir="ltr"] { direction: ltr; text-align: left; }
 
         .target-language input:focus-visible,
         button:focus-visible,
@@ -502,14 +507,15 @@
     <div class="container">
         <div class="header">
             <h1>🎬 ترجمهٔ زیرنویس فیلم و سریال</h1>
-            <p>زیرنویس را بارگذاری کنید، زبان مقصد را انتخاب کنید و فایل ترجمه‌شده بگیرید.</p>
+            <p data-fa="زیرنویس را بارگذاری کنید، زبان مقصد را انتخاب کنید و فایل ترجمهشده بگیرید." data-en="Upload a subtitle, choose a target language, and download the translated file.">زیرنویس را بارگذاری کنید، زبان مقصد را انتخاب کنید و فایل ترجمهشده بگیرید.</p>
         </div>
 
         <div id="message" class="message"></div>
 
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('translate', this)">📝 ترجمه</button>
-            <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ تنظیمات</button>
+            <div class="language-switcher"><button class="tab-btn active" onclick="switchUiLanguage('fa')">فارسی</button><button class="tab-btn" onclick="switchUiLanguage('en')">English</button></div>
+            <button class="tab-btn active" onclick="switchTab('translate', this)">📝 ترجمه / Translate</button>
+            <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ تنظیمات / Settings</button>
         </div>
 
         <!-- Tab: Translate -->
@@ -517,7 +523,8 @@
             <div id="upload-section">
                 <div class="form-group target-language">
                     <label for="target-language">زبان مقصد</label>
-                    <input type="text" id="target-language" value="Persian" maxlength="80" placeholder="مثلاً Spanish یا فارسی" autocomplete="off">
+                    <select id="target-language"><option>Arabic</option><option>Chinese</option><option>English</option><option selected>Persian</option><option>French</option><option>German</option><option>Hindi</option><option>Italian</option><option>Japanese</option><option>Korean</option><option>Portuguese</option><option>Russian</option><option>Spanish</option><option>Turkish</option><option>Urdu</option><option>Other</option></select>
+                    <input type="text" id="custom-target-language" maxlength="80" placeholder="Other language (type manually)" autocomplete="off" style="display:none;margin-top:8px">
                     <small>نام زبان را فارسی یا انگلیسی وارد کنید؛ مثلاً Español یا Spanish.</small>
                 </div>
                 <div class="upload-area" id="dropZone">
@@ -613,7 +620,10 @@
                 
                 <div class="form-group">
                     <label>Base URL (آدرس API)</label>
+                    <label for="provider">Provider</label>
+                    <select id="provider"><option value="openai">OpenAI-compatible API</option><option value="google">Google AI Studio (Gemini)</option></select>
                     <input type="text" id="base-url" placeholder="https://api.openai.com/v1">
+                    <div class="provider-help" id="provider-help">Google AI Studio: open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, sign in, click <b>Create API key</b>, then paste the key here. Keep it private.</div>
                 </div>
 
                 <div class="form-group">
