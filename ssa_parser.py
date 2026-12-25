@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""پارسر فایلهای زیرنویس SSA/ASS
+"""SSA/ASS subtitle parser.
 
-طراحی شده برای کنار srt_parser.py کار کنه:
-- فقط متن Dialogue ترجمه میشه
-- تایمینگ (Start/End)، استایل، لایه و همه هدرها دستنخورده میمونن
-- تگهای override مثل pos(...) یا i1 برای ترجمه جدا میشن و موقع بازسازی سر جاشون برمیگردن
+Designed to sit next to srt_parser.py:
+- Only Dialogue text is translated.
+- Timing (Start/End), style, layer and every header line stay untouched.
+- Override tags such as {\\pos(...)} or {\\i1} are split off for translation
+  and restored in place when the file is rebuilt.
 """
 import re
 from dataclasses import dataclass
@@ -16,11 +17,11 @@ OVERRIDE_RE = re.compile(r"\{[^}]*\}")
 @dataclass
 class SubtitleBlock:
     index: int
-    timestamp: str      # "Start --> End" برای نمایش در UI
-    text: str           # متن تمیز بدون تگ (همونی که به مترجم میره)
+    timestamp: str      # "Start --> End", used by the UI
+    text: str           # tag-free text, the part sent to the translator
     translation: str = ""
     translated: bool = False
-    # فیلدهای مخصوص ASS (برای بازسازی دقیق):
+    # ASS-only fields, kept for an exact rebuild:
     start: str = ""
     end: str = ""
     style: str = "Default"
@@ -29,16 +30,16 @@ class SubtitleBlock:
     margin_r: str = "0"
     margin_v: str = "0"
     effect: str = ""
-    prefix_tags: str = ""   # تگهای اول خط مثل {\pos(400,570)}
+    prefix_tags: str = ""   # leading tags such as {\\pos(400,570)}
 
 
 def strip_tags(text: str) -> str:
-    """حذف تگهای override از متن برای ترجمه"""
+    """Remove override tags so only translatable text remains."""
     return OVERRIDE_RE.sub("", text)
 
 
 def extract_prefix_tags(text: str) -> Tuple[str, str]:
-    """جدا کردن تگهای اول خط از بقیه متن. برمیگردونه (tags, rest)"""
+    """Split leading tags from the rest of the text. Returns (tags, rest)."""
     m = re.match(r"^((?:\{[^}]*\})+)(.*)$", text, re.DOTALL)
     if m:
         return m.group(1), m.group(2)
@@ -46,14 +47,14 @@ def extract_prefix_tags(text: str) -> Tuple[str, str]:
 
 
 def parse_ass(content: str) -> Tuple[str, List[SubtitleBlock], str]:
-    """پارس محتوای ASS/SSA.
+    """Parse ASS/SSA content.
 
-    برمیگردونه: (header, blocks, format_line)
-    - header: همه خطوط قبل از اولین Dialogue (استایلها، هدرها، بخش Events)
-    - blocks: فقط خطوط Dialogue با Text غیرخالی
-    - format_line: خط Format بخش Events
+    Returns (header, blocks, format_line):
+    - header: every line before the first Dialogue (styles, sections, Events)
+    - blocks: Dialogue lines with non-empty Text only
+    - format_line: the Format line of the Events section
     """
-    content = content.replace("\ufeff", "")
+    content = content.replace('\ufeff', "")
     lines = content.split("\n")
 
     header_lines: List[str] = []
@@ -80,14 +81,14 @@ def parse_ass(content: str) -> Tuple[str, List[SubtitleBlock], str]:
 
         if in_events and stripped.lower().startswith("dialogue:"):
             found_first_dialogue = True
-            # جدا کردن 9 کامای اول — بقیه متن Text هست (ممکنه کاما داشته باشه)
+            # Split on the first 9 commas; the remainder is Text (may contain commas).
             payload = stripped[len("dialogue:"):].strip()
             parts = payload.split(",", 9)
             if len(parts) < 10:
                 continue
             layer, start, end, style, name, ml, mr, mv, effect, text = [p.strip() for p in parts]
             if not strip_tags(text).strip():
-                continue  # خط خالی — ترجمه نمیخواد
+                continue  # empty line, nothing to translate
             idx += 1
             tags, clean = extract_prefix_tags(text)
             blocks.append(SubtitleBlock(
@@ -108,11 +109,11 @@ def parse_ass(content: str) -> Tuple[str, List[SubtitleBlock], str]:
 
 
 def blocks_to_ass(header: str, blocks: List[SubtitleBlock]) -> str:
-    """بازسازی فایل ASS — تایمینگ و استایل از مقادیر اصلی، فقط Text جایگزین میشه."""
+    """Rebuild an ASS file: timing and style come from the source, only Text is swapped."""
     out = [header, ""]
     for b in blocks:
         text = b.translation if b.translated else b.text
-        # برگردوندن newline به فرمت ASS + چسبوندن تگهای اول خط
+        # Convert newlines back to ASS escapes and reattach the leading tags.
         ass_text = b.prefix_tags + text.replace("\n", "\\N")
         out.append(
             f"Dialogue: 0,{b.start},{b.end},{b.style},{b.name},"
