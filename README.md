@@ -1,140 +1,76 @@
-# 🎬 ترجمهٔ زیرنویس فیلم و سریال
+# 🎬 Subtitle Translator — Movies & Series
 
-وب‌اپ ترجمهٔ زیرنویس فیلم و سریال با انتخاب زبان مقصد. فایل SRT یا ASS/SSA را بارگذاری کنید، زبان دلخواه (برای نمونه Spanish یا فارسی) را انتخاب کنید و خروجی را با همان قالب زیرنویس بگیرید. ترجمه با یک API سازگار با OpenAI انجام می‌شود؛ بنابراین سرویس آنلاین به بک‌اند و API key نیاز دارد.
+A browser-based subtitle translator for movies and TV series. Upload an SRT or ASS/SSA file, choose any target language (for example Spanish, Japanese, or Persian), and download the translated subtitle in the same format. Translation runs against either an OpenAI-compatible API or Google AI Studio (Gemini).
 
-**دیپلوی آنلاین:** پیکربندی `render.yaml` برای Render Web Service آماده است. مخزن را در Render به‌عنوان Web Service متصل کنید؛ سرویس باید وب‌اپ Flask را اجرا کند. GitHub Pages به‌تنهایی مناسب نیست چون فقط فایل ایستا میزبانی می‌کند و نمی‌تواند API key را امن نگه دارد یا ترجمهٔ سمت سرور انجام دهد. در نسخهٔ فعلی کلیدهای API در `config.json` سرور ذخیره می‌شوند؛ برای سرویس عمومی و چندکاربره، مدیریت کلیدها/ذخیره‌سازی باید پیش از عرضه بازطراحی شود.
+**Live browser version:** https://mar-mir.github.io/anime-translator-web/
 
-## امکانات
+## Features
 
-- ترجمهٔ زیرنویس SRT و ASS/SSA به زبان انتخابی کاربر
-- حفظ تایمینگ و استایل‌های ASS/SSA
-- پیش‌نمایش دو ستونه و ویرایش دستی ترجمه
-- دانلود خروجی در قالب ورودی
-- رابط واکنش‌گرا برای مرورگر دسکتاپ و موبایل
+- SRT and ASS/SSA subtitle translation into any language the user chooses
+- ASS/SSA timing, styles, and override tags (`{\pos(...)}`, etc.) are preserved
+- Two-column preview with manual editing of each translated line
+- Download in the same format as the input, named after the target language
+- Multiple API keys and a provider switch (OpenAI-compatible / Google AI Studio)
+- Responsive dark UI for desktop and mobile
+- Browser-only mode keeps API keys in the visitor's `localStorage`
 
-## اجرای توسعه
+## Online deployment
+
+The GitHub Pages build in `docs/` is fully client-side: uploads, parsing, subtitle translation, and download all happen in the browser, and the visitor's API key never leaves their machine (it is sent only to the selected provider from their browser).
+
+For a server-side deployment, `render.yaml` is ready for a Render Web Service that runs the Flask app. Note that the Flask version stores API keys in `config.json` on the server; for a public multi-user deployment, key handling and storage need to be redesigned first.
+
+## Run locally (Flask version)
 
 ```bash
 pip install -r requirements.txt
 python app.py
 ```
 
-## تنظیمات
+Then open http://localhost:5001
 
-کلید API را در بخش تنظیمات وارد کنید. سرویس ترجمه از endpoint سازگار با OpenAI یعنی `/chat/completions` استفاده می‌کند. در بخش ترجمه زبان مقصد را وارد کنید؛ مقدار پیش‌فرض `Persian` است.
+## Configuration
 
-## انتشار
+Open the **Settings** tab and pick a provider:
 
-`render.yaml` سرویس را با این تنظیمات تعریف می‌کند:
-
-- Build: `pip install -r requirements.txt`
-- Start: `gunicorn app:app`
-
-پس از اتصال مخزن در Render، یک Web Service آنلاین میزبانی می‌کند. برای استفادهٔ عمومی چندکاربره، لازم است جداسازی داده‌ها و مدیریت امن API key به‌عنوان مرحلهٔ بعدی پیاده‌سازی شود.
-
-
-![Dark Theme](https://img.shields.io/badge/theme-dark-orange)
-![Python](https://img.shields.io/badge/python-3.8+-blue)
-![Flask](https://img.shields.io/badge/flask-web-green)
-
-## ✨ امکانات
-
-- 📁 **آپلود آسان** — فایل SRT یا ASS/SSA رو drag & drop کنید
-- 📝 **پشتیبانی SSA/ASS** — فقط متن Dialogue ترجمه میشه؛ تایمینگ، استایلها و تگها (`{\pos(...)}` و ...) دستنخورده میمونن
-- 🇬🇧🇮🇷 **نمایش دو ستونه** — متن اصلی و ترجمه فارسی کنار هم
-- 🌙 **حالت شب** — تم تیره چشمنواز با فونت نارنجی
-- 🤖 **ترجمه هوشمند** — بچینگ با بافت برای کیفیت بهتر
-- 🔑 **کلیدهای API متعدد** — پشتیبانی از چند مدل مختلف
-- ✏️ **ویرایش دستی** — ترجمهها رو بعد از ترجمه اصلاح کنید
-- 📥 **خروجی همفرمت ورودی** — `*_fa.srt` یا `*_fa.ass` رو دانلود کنید
-- 📊 **پیشرفت لحظهای** — نوار پیشرفت و آمار زنده
-
-## 📸 تصاویر
-
-### صفحه اصلی
-```
-┌─────────────────────────────────────────────┐
-│  🎬 ترجمه زیرنویس انیمه                    │
-├─────────────────────────────────────────────┤
-│  [📝 ترجمه]  [⚙️ تنظیمات]                  │
-├─────────────────────────────────────────────┤
-│  ┌──────────────┐  ┌──────────────┐        │
-│  │ 🇬🇧 اصلی     │  │ 🇮🇷 ترجمه     │        │
-│  │ Hello!       │  │ سلام!        │        │
-│  │ How are you? │  │ حالت چطوره؟  │        │
-│  └──────────────┘  └──────────────┘        │
-└─────────────────────────────────────────────┘
-```
-
-## 🚀 نصب و اجرا
-
-### پیشنیازها
-- Python 3.8+
-- کلید API (OpenAI یا سازگار)
-
-### نصب
-
-```bash
-# کلون کردن ریپو
-git clone https://github.com/Mar-mir/anime-translator.git
-cd anime-translator
-
-# نصب وابستگیها
-pip install -r requirements.txt
-
-# اجرای برنامه
-python3 app.py
-```
-
-### دسترسی
-
-بعد از اجرا، مرورگر رو باز کنید:
-- **لوکال:** http://localhost:5001
-- **از موبایل:** http://[IP_کامپیوتر]:5001
-
-## ⚙️ تنظیمات
-
-### ۱. افزودن کلید API
-
-1. به تب **⚙️ تنظیمات** برید
-2. کلید API خودتون رو وارد کنید
-3. روی **افزودن** کلیک کنید
-
-### ۲. تنظیم مدل
-
-| تنظیم | پیشفرض | توضیح |
+| Setting | Default | Notes |
 |---|---|---|
-| Base URL | `https://api.openai.com/v1` | آدرس API |
-| مدل | `gpt-4o-mini` | مدل ترجمه |
-| Batch Size | `20` | تعداد خط در هر درخواست |
+| Provider | OpenAI-compatible API | Or Google AI Studio (Gemini) |
+| Base URL | `https://api.openai.com/v1` | OpenAI-compatible endpoint |
+| Model | `muse-spark-1.3-contributor-free` | For Google, `gemini-2.0-flash` |
+| Lines per request | `20` | Subtitle lines per API call |
 
-### ۳. پشتیبانی از مدلهای مختلف
+### Getting a Google AI Studio API key
 
-- **OpenAI:** GPT-4o-mini, GPT-4o
-- **سازگار:** هر API سازگار با OpenAI (Mistral, etc.)
+1. Open https://aistudio.google.com/apikey
+2. Sign in with your Google account.
+3. Click **Create API key** and choose or create a project.
+4. Copy the key and paste it into the API key field.
+5. Save the settings and click **Test connection**.
 
-## 📁 ساختار پروژه
+Keep the key private — it is stored in your browser and sent only to Google.
+
+## Project structure
 
 ```
 anime-translator/
 ├── app.py              # Flask backend
-├── srt_parser.py       # پارسر فایل SRT
-├── ssa_parser.py       # پارسر فایل SSA/ASS (تایمینگ دستنخورده)
-├── translator.py       # موتور ترجمه
+├── srt_parser.py       # SRT parser
+├── ssa_parser.py       # SSA/ASS parser (timing kept intact)
+├── translator.py       # Translation engine (OpenAI-compatible + Gemini)
 ├── templates/
-│   └── index.html      # رابط کاربری
+│   └── index.html      # Flask UI
 ├── docs/
-│   └── index.html      # نسخه استاتیک GitHub Pages (بدون بک‌اند)
-├── sample.srt          # فایل نمونه
-├── requirements.txt    # وابستگیها
-└── README.md           # این فایل
+│   └── index.html      # Static GitHub Pages build (no backend)
+├── index.html          # Pages entry point (copy of docs/index.html)
+├── sample.srt          # Sample subtitle
+├── requirements.txt    # Dependencies
+└── README.md
 ```
 
-## 📝 فرمتها
+## Subtitle formats
 
 ### SRT
-
-فایل زیرنویس شما باید فرمت SRT داشته باشد:
 
 ```srt
 1
@@ -148,38 +84,32 @@ I'm doing fine, thanks.
 
 ### SSA/ASS
 
-فایلهای `.ass` و `.ssa` هم پشتیبانی میشن. فقط ستون `Text` خطوط
-`Dialogue` ترجمه میشه — `Start`/`End`، استایل، لایه و هدرها
-(`[Script Info]`، `[V4+ Styles]`) عیناً حفظ میشن و تگهای اول خط
-مثل `{\pos(400,570)}` سر جاشون برمیگردن.
+`.ass` and `.ssa` files are supported. Only the `Text` column of `Dialogue`
+lines is translated — `Start`/`End`, styles, layers, and headers
+(`[Script Info]`, `[V4+ Styles]`) are preserved, and leading tags such as
+`{\pos(400,570)}` are put back in place.
 
-## 💡 نکات
+## Notes
 
-- **ترجمه دستهای:** برای کیفیت بهتر، متنها دستهای ترجمه میشن (با در نظر گرفتن بافت)
-- **ویرایش دستی:** بعد از ترجمه، میتونید هر خط رو اصلاح کنید
-- **کشینگ:** جملات تکراری دوباره ترجمه نمیشن
-- **خروجی:** فایل خروجی با پسوند `_fa` و همون فرمت ورودی ذخیره میشه
-- **زمانبندی SSA:** تایمینگ بههم نمیخوره چون فقط متن جایگزین میشه
+- **Batching:** subtitles are translated in batches with surrounding context lines for better quality.
+- **Manual editing:** click any translated line to edit it before downloading.
+- **Output:** the downloaded file keeps the input format and is named after the target language.
+- **SSA timing:** timing is untouched because only the text is replaced.
 
-## 🔧 عیبیابی
+## Troubleshooting
 
-| مشکل | راهحل |
+| Problem | Fix |
 |---|---|
-| خطای API | کلید API رو چک کنید |
-| فایل خوانده نمیشه | فرمت فایل رو بررسی کنید (فقط srt/ass/ssa) |
-| ترجمه کند است | Batch Size رو کم کنید |
-| نسخه آنلاین وصل نمیشه | اینترنت/VPN یا CORS سرویس API رو بررسی کنید |
+| API error | Check the API key and provider |
+| File not accepted | Use `.srt`, `.ass`, or `.ssa` |
+| Translation is slow | Lower the lines-per-request value |
+| Browser connection fails | The provider may block browser (CORS) requests; use the Flask version |
 
-## 📄 مجوز
+## License
 
 MIT License
 
-## 🙏 ساخته شده با
+## Built with
 
-- [Flask](https://flask.palletsprojects.com/) — وباپ
-- [OpenAI API](https://platform.openai.com/) — ترجمه
-- ❤️ برای علاقهمندان انیمه
-
----
-
-** star ** اگه پروژه رو دوست داشتید، یه ⭐ بذارید! 🌟
+- [Flask](https://flask.palletsprojects.com/) — web app
+- [OpenAI API](https://platform.openai.com/) / [Google AI Studio](https://aistudio.google.com/) — translation
