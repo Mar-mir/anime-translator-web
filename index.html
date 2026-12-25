@@ -1,496 +1,273 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>زیرنویس‌یار | ترجمهٔ آنلاین فیلم و سریال</title>
+    <title>Subtitle Translator — Movies &amp; Series</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Arial:wght@400;700&display=swap');
-        
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg: #0b1120;
+            --surface: #111b2e;
+            --surface-2: #16233b;
+            --line: #2a3a55;
+            --line-soft: #213049;
+            --text: #eef3fa;
+            --muted: #93a4bd;
+            --accent: #f7b955;
+            --accent-soft: rgba(247, 185, 85, 0.12);
+            --accent-strong: #ffcd7a;
+            --ok: #4ade80;
+            --err: #f87171;
+            --radius: 14px;
         }
-        
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
-            font-family: 'Arial', Tahoma, sans-serif;
-            background: #1a1a2e;
-            color: #ff8c00;
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+            background:
+                radial-gradient(900px 420px at 85% -10%, rgba(247, 185, 85, 0.14), transparent 60%),
+                radial-gradient(700px 380px at 5% 0%, rgba(96, 165, 250, 0.10), transparent 60%),
+                var(--bg);
+            color: var(--text);
             min-height: 100vh;
-            direction: rtl;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
         }
-        
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        
-        /* Header */
+
+        .container { max-width: 1320px; margin: 0 auto; padding: 28px 22px 64px; }
+
         .header {
-            text-align: center;
-            padding: 30px 0;
-            border-bottom: 2px solid #ff8c00;
-            margin-bottom: 30px;
+            display: flex; flex-direction: column; gap: 10px;
+            padding: 26px 0 24px; margin-bottom: 26px;
+            border-bottom: 1px solid var(--line-soft);
         }
-        
+        .eyebrow {
+            font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
+            color: var(--accent); font-weight: 600;
+        }
         .header h1 {
-            font-size: 2.5em;
-            color: #ff8c00;
-            text-shadow: 0 0 20px rgba(255, 140, 0, 0.5);
+            font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.18;
+            font-weight: 700; letter-spacing: -0.01em; color: var(--text);
         }
-        
-        .header p {
-            color: #ccc;
-            margin-top: 10px;
-        }
-        
-        /* Tabs */
-        .tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            border-bottom: 1px solid #333;
-            padding-bottom: 10px;
-        }
-        
-        .tab-btn {
-            padding: 12px 24px;
-            background: #2a2a4a;
-            border: none;
-            color: #ff8c00;
-            cursor: pointer;
-            border-radius: 8px 8px 0 0;
-            font-family: inherit;
-            font-size: 1em;
-            transition: all 0.3s;
-        }
-        
-        .tab-btn:hover {
-            background: #3a3a5a;
-        }
-        
-        .tab-btn.active {
-            background: #ff8c00;
-            color: #1a1a2e;
-        }
-        
-        .tab-content {
-            display: none;
-        }
-        
-        .tab-content.active {
-            display: block;
-        }
-        
-        /* Upload Area */
-        .upload-area {
-            border: 3px dashed #ff8c00;
-            border-radius: 20px;
-            padding: 60px;
-            text-align: center;
-            background: rgba(255, 140, 0, 0.05);
-            transition: all 0.3s;
-            cursor: pointer;
-        }
-        
-        .upload-area:hover {
-            background: rgba(255, 140, 0, 0.1);
-            transform: scale(1.02);
-        }
-        
-        .upload-area.dragover {
-            background: rgba(255, 140, 0, 0.2);
-            border-color: #ffaa00;
-        }
-        
-        .upload-icon {
-            font-size: 4em;
-            margin-bottom: 20px;
-        }
-        
-        .upload-text {
-            font-size: 1.3em;
-            color: #ff8c00;
-        }
-        
-        .upload-hint {
-            color: #888;
-            margin-top: 10px;
-        }
-        
-        /* Two Column Layout */
-        .columns {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-top: 20px;
-        }
-        
-        .column {
-            background: #16213e;
-            border-radius: 12px;
-            padding: 20px;
-            border: 1px solid #333;
-        }
-        
-        .column-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #444;
-        }
-        
-        .column-title {
-            font-size: 1.2em;
-            font-weight: bold;
-            color: #ff8c00;
-        }
-        
-        .column-badge {
-            background: #ff8c00;
-            color: #1a1a2e;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.85em;
-        }
-        
-        /* Subtitle Items */
-        .subtitle-list {
-            max-height: 60vh;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: #ff8c00 #1a1a2e;
-        }
-        
-        .subtitle-item {
-            display: grid;
-            grid-template-columns: 40px 1fr;
-            gap: 10px;
-            padding: 12px;
-            margin-bottom: 8px;
-            background: #1a1a2e;
-            border-radius: 8px;
-            border: 1px solid #333;
-            transition: all 0.2s;
-        }
-        
-        .subtitle-item:hover {
-            border-color: #ff8c00;
-        }
-        
-        .subtitle-item.translated {
-            border-color: #2e7d32;
-        }
-        
-        .subtitle-index {
-            color: #666;
-            font-size: 0.85em;
-            text-align: center;
-        }
-        
-        .subtitle-content {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        
-        .subtitle-timestamp {
-            color: #888;
-            font-size: 0.75em;
-            font-family: monospace;
-        }
-        
-        .subtitle-text {
-            color: #fff;
-            font-size: 0.95em;
-            line-height: 1.5;
-        }
-        
-        .subtitle-translation {
-            color: #ff8c00;
-            font-size: 0.95em;
-            line-height: 1.5;
-            padding: 8px;
-            background: rgba(255, 140, 0, 0.1);
-            border-radius: 6px;
-            border: 1px solid #ff8c00;
-            min-height: 35px;
-        }
-        
-        .subtitle-translation[contenteditable="true"]:focus {
-            outline: none;
-            background: rgba(255, 140, 0, 0.15);
-        }
-        
-        /* Progress Bar */
-        .progress-container {
-            margin: 20px 0;
-            display: none;
-        }
-        
-        .progress-container.active {
-            display: block;
-        }
-        
-        .progress-bar {
-            width: 100%;
-            height: 30px;
-            background: #1a1a2e;
-            border-radius: 15px;
-            overflow: hidden;
-            border: 1px solid #ff8c00;
-        }
-        
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #ff8c00, #ffaa00);
-            width: 0%;
-            transition: width 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #1a1a2e;
-            font-weight: bold;
-        }
-        
-        .progress-text {
-            text-align: center;
-            margin-top: 10px;
-            color: #ccc;
-        }
-        
-        /* Buttons */
-        .btn {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-family: inherit;
-            font-size: 1em;
-            transition: all 0.3s;
-        }
-        
-        .btn-primary {
-            background: #ff8c00;
-            color: #1a1a2e;
-        }
-        
-        .btn-primary:hover {
-            background: #ffaa00;
-            transform: translateY(-2px);
-        }
-        
-        .btn-primary:disabled {
-            background: #666;
-            cursor: not-allowed;
-            transform: none;
-        }
-        
-        .btn-secondary {
-            background: #2a2a4a;
-            color: #ff8c00;
-            border: 1px solid #ff8c00;
-        }
-        
-        .btn-secondary:hover {
-            background: #3a3a5a;
-        }
-        
-        .btn-danger {
-            background: #c62828;
-            color: #fff;
-        }
-        
-        .btn-group {
-            display: flex;
-            gap: 10px;
-            margin-top: 20px;
-            flex-wrap: wrap;
-        }
-        
-        /* Settings */
-        .settings-section {
-            background: #16213e;
-            border-radius: 12px;
-            padding: 25px;
-            margin-bottom: 20px;
-            border: 1px solid #333;
-        }
-        
-        .settings-section h3 {
-            color: #ff8c00;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #444;
-        }
-        
-        .form-group {
-            margin-bottom: 15px;
-        }
-        
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            color: #ff8c00;
-        }
-        
-        .form-group input,
-        .form-group select {
-            width: 100%;
-            padding: 12px;
-            background: #1a1a2e;
-            border: 1px solid #444;
-            border-radius: 8px;
-            color: #fff;
-            font-family: inherit;
-            font-size: 1em;
-        }
-        
-        .form-group input:focus,
-        .form-group select:focus {
-            outline: none;
-            border-color: #ff8c00;
-        }
-        
-        .key-list {
-            list-style: none;
-        }
-        
-        .key-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px;
-            background: #1a1a2e;
-            border-radius: 6px;
-            margin-bottom: 8px;
-        }
-        
-        .key-item code {
-            color: #4caf50;
-            font-family: monospace;
-        }
-        
-        /* Stats */
-        .stats-bar {
-            display: flex;
-            gap: 20px;
-            margin: 20px 0;
-            flex-wrap: wrap;
-        }
-        
-        .stat-card {
-            background: #16213e;
-            padding: 15px 25px;
-            border-radius: 10px;
-            border: 1px solid #333;
-            flex: 1;
-            min-width: 150px;
-        }
-        
-        .stat-label {
-            color: #888;
-            font-size: 0.85em;
-        }
-        
-        .stat-value {
-            color: #ff8c00;
-            font-size: 1.8em;
-            font-weight: bold;
-        }
-        
-        /* Messages */
+        .header p { color: var(--muted); max-width: 720px; font-size: 0.98rem; }
+
         .message {
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            display: none;
+            display: none; padding: 13px 16px; border-radius: 10px;
+            margin-bottom: 18px; font-size: 0.95rem; border: 1px solid transparent;
         }
-        
-        .message.active {
-            display: block;
+        .message.active { display: block; }
+        .message.success { background: rgba(74, 222, 128, 0.08); border-color: rgba(74, 222, 128, 0.35); color: var(--ok); }
+        .message.error { background: rgba(248, 113, 113, 0.08); border-color: rgba(248, 113, 113, 0.35); color: var(--err); }
+
+        .tabs {
+            display: inline-flex; gap: 4px; padding: 4px;
+            background: var(--surface); border: 1px solid var(--line-soft);
+            border-radius: 12px; margin-bottom: 24px;
         }
-        
-        .message.success {
-            background: rgba(46, 125, 50, 0.2);
-            border: 1px solid #2e7d32;
-            color: #4caf50;
+        .tab-btn {
+            padding: 9px 20px; border: none; border-radius: 9px;
+            background: transparent; color: var(--muted);
+            font: inherit; font-size: 0.95rem; font-weight: 600;
+            cursor: pointer; transition: background 0.2s, color 0.2s;
         }
-        
-        .message.error {
-            background: rgba(198, 40, 40, 0.2);
-            border: 1px solid #c62828;
-            color: #ef5350;
+        .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+        .tab-btn.active { background: var(--accent); color: #1a1305; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .settings-section {
+            background: var(--surface); border: 1px solid var(--line-soft);
+            border-radius: var(--radius); padding: 22px; margin-bottom: 18px;
         }
-        
-        /* Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
+        .settings-section h3 {
+            font-size: 1.02rem; font-weight: 650; color: var(--text);
+            margin-bottom: 16px; padding-bottom: 12px;
+            border-bottom: 1px solid var(--line-soft);
+            display: flex; align-items: center; gap: 8px;
         }
-        
-        ::-webkit-scrollbar-track {
-            background: #1a1a2e;
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block; margin-bottom: 7px;
+            font-size: 0.86rem; font-weight: 600; color: var(--muted);
         }
-        
-        ::-webkit-scrollbar-thumb {
-            background: #ff8c00;
-            border-radius: 4px;
+        .form-group input, .form-group select {
+            width: 100%; padding: 11px 13px;
+            background: #0d1626; border: 1px solid var(--line);
+            border-radius: 10px; color: var(--text);
+            font: inherit; font-size: 0.96rem;
         }
-        
-        .target-language { max-width: 420px; margin: 0 auto 20px; text-align: right; }
-        .target-language small { display: block; margin-top: 8px; color: #b7c3d3; }
-        .target-language input, .target-language select { background: #101827; border: 1px solid #52627c; color: #f5f7fa; border-radius: 10px; padding: 13px 15px; width: 100%; font: inherit; }
-        body { color: #f5f7fa; }
-        .header h1, .column-title, .settings-section h3 { color: #ffb14a; }
-        .header p, .stat-label, .upload-hint { color: #c5cfdd; }
-        .stat-card, .column, .settings-section { border-color: #36465f; }
-        .btn-primary { background: #ffb14a; color: #172033; font-weight: 700; }
-        .btn-secondary { color: #ffb14a; border-color: #ffb14a; }
-        .provider-help { display: none; }
-        .language-switcher { direction: ltr; display: flex; gap: 8px; margin-bottom: 16px; }
-        .target-language input:focus-visible, button:focus-visible, .upload-area:focus-visible { outline: 3px solid #ffb14a; outline-offset: 3px; }
-        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
-        /* Responsive */
+        .form-group input:focus, .form-group select:focus {
+            outline: none; border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+        .form-group small { display: block; margin-top: 7px; color: var(--muted); font-size: 0.85rem; }
+
+        .target-language { max-width: 420px; }
+        .provider-help {
+            display: none; margin-top: 10px; padding: 12px 14px;
+            background: rgba(96, 165, 250, 0.07); border: 1px solid rgba(96, 165, 250, 0.3);
+            border-radius: 10px; color: #c7d6ea; font-size: 0.88rem; line-height: 1.7;
+        }
+        .provider-help a { color: #8cc2ff; }
+
+        .upload-area {
+            border: 1.5px dashed var(--line); border-radius: var(--radius);
+            padding: 56px 24px; text-align: center; cursor: pointer;
+            background: linear-gradient(180deg, rgba(247, 185, 85, 0.04), transparent);
+            transition: border-color 0.2s, background 0.2s, transform 0.2s;
+        }
+        .upload-area:hover { border-color: var(--accent); background: rgba(247, 185, 85, 0.07); }
+        .upload-area.dragover { border-color: var(--accent-strong); background: var(--accent-soft); transform: scale(1.005); }
+        .upload-icon { font-size: 2.4rem; margin-bottom: 12px; opacity: 0.9; }
+        .upload-text { font-size: 1.06rem; font-weight: 600; color: var(--text); }
+        .upload-hint { color: var(--muted); margin-top: 6px; font-size: 0.9rem; }
+
+        .stats-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .stat-card { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px 16px; }
+        .stat-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+        .stat-value { font-size: 1.35rem; font-weight: 700; color: var(--text); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .btn {
+            padding: 11px 20px; border: 1px solid transparent; border-radius: 10px;
+            cursor: pointer; font: inherit; font-size: 0.95rem; font-weight: 600;
+            transition: background 0.2s, border-color 0.2s, transform 0.15s, color 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: #1a1305; }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-strong); transform: translateY(-1px); }
+        .btn-primary:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+        .btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--line); }
+        .btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+        .btn-danger { background: rgba(248, 113, 113, 0.12); color: var(--err); border-color: rgba(248, 113, 113, 0.3); }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+        .btn:focus-visible, .tab-btn:focus-visible,
+        .form-group input:focus-visible, .form-group select:focus-visible,
+        .upload-area:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .progress-container { display: none; margin: 18px 0; }
+        .progress-container.active { display: block; }
+        .progress-bar { height: 26px; background: #0d1626; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
+        .progress-fill {
+            height: 100%; width: 0%; transition: width 0.35s ease;
+            background: linear-gradient(90deg, #f59e0b, var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.78rem; font-weight: 700; color: #1a1305;
+        }
+        .progress-text { text-align: center; margin-top: 8px; color: var(--muted); font-size: 0.9rem; }
+
+        .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 20px; }
+        .column { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 16px; }
+        .column-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft);
+        }
+        .column-title { font-size: 0.98rem; font-weight: 700; color: var(--text); }
+        .column-badge {
+            background: var(--surface-2); color: var(--muted);
+            border: 1px solid var(--line-soft); padding: 3px 10px;
+            border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+        }
+        .subtitle-list { max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+        .subtitle-list:empty::after {
+            content: "Subtitles will appear here."; display: block;
+            padding: 26px 8px; text-align: center; color: var(--muted); font-size: 0.9rem;
+        }
+        .subtitle-item {
+            display: grid; grid-template-columns: 34px 1fr; gap: 10px;
+            padding: 10px 12px; margin-bottom: 8px;
+            background: #0d1626; border: 1px solid var(--line-soft);
+            border-radius: 10px; transition: border-color 0.2s;
+        }
+        .subtitle-item:hover { border-color: var(--line); }
+        .subtitle-item.translated { border-color: rgba(74, 222, 128, 0.28); }
+        .subtitle-index { color: #5b6b85; font-size: 0.78rem; font-variant-numeric: tabular-nums; text-align: right; padding-top: 2px; }
+        .subtitle-content { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .subtitle-timestamp { color: #64748b; font-size: 0.72rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .subtitle-text { color: #dbe4f0; font-size: 0.92rem; line-height: 1.5; overflow-wrap: anywhere; }
+        .subtitle-translation {
+            color: var(--text); font-size: 0.92rem; line-height: 1.5;
+            padding: 7px 9px; background: rgba(247, 185, 85, 0.07);
+            border: 1px solid rgba(247, 185, 85, 0.22); border-radius: 8px;
+            min-height: 34px; overflow-wrap: anywhere;
+        }
+        .subtitle-translation[contenteditable="true"]:focus {
+            outline: none; border-color: var(--accent); background: rgba(247, 185, 85, 0.12);
+        }
+        .pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 22px; }
+        #page-info { color: var(--muted); font-size: 0.88rem; padding: 0 6px; }
+
+        .key-list { list-style: none; }
+        .key-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 12px; background: #0d1626; border: 1px solid var(--line-soft);
+            border-radius: 9px; margin-bottom: 8px;
+        }
+        .key-item code { color: var(--ok); font-family: ui-monospace, monospace; font-size: 0.88rem; }
+
+        ::-webkit-scrollbar { width: 9px; height: 9px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2c3b55; border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b4d6b; }
+
         @media (max-width: 900px) {
+            .container { padding: 18px 14px 48px; }
             .columns { grid-template-columns: 1fr; }
-            .upload-area { padding: 40px 20px; }
-            .header h1 { font-size: 1.8em; }
+            .stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .upload-area { padding: 38px 16px; }
+            .tabs { width: 100%; }
+            .tab-btn { flex: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
         }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>🎬 ترجمهٔ زیرنویس فیلم و سریال</h1>
-            <p data-fa="این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود." data-en="This is a static page; online translation requires the Flask service to be deployed." style="margin-top:8px; font-size:0.85em;">این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود.</p>
-            <p data-fa="فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید." data-en="Upload an SRT or ASS/SSA file, choose a target language, and download the translation.">فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید.</p>
+            <div class="eyebrow">Subtitle Translator</div>
+            <h1>Translate movie &amp; series subtitles into any language</h1>
+            <p>Upload an SRT or ASS/SSA file, choose a target language, and download the translated subtitle with its timing intact. Your API key stays in this browser.</p>
         </div>
 
         <div id="message" class="message"></div>
 
         <div class="tabs">
-            <div class="language-switcher"><button class="tab-btn active" onclick="switchUiLanguage('fa')">فارسی</button><button class="tab-btn" onclick="switchUiLanguage('en')">English</button></div>
-            <button class="tab-btn active" onclick="switchTab('translate', this)">📝 ترجمه / Translate</button>
-            <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ تنظیمات / Settings</button>
+            <button class="tab-btn active" onclick="switchTab('translate', this)">Translate</button>
+            <button class="tab-btn" id="tab-settings-btn" onclick="switchTab('settings', this)">Settings</button>
         </div>
 
-        <!-- Tab: Translate -->
         <div id="tab-translate" class="tab-content active">
             <div id="upload-section">
                 <div class="form-group target-language">
-                    <label for="target-language">زبان مقصد</label>
-                    <select id="target-language"><option>Arabic</option><option>Chinese</option><option>English</option><option selected>Persian</option><option>French</option><option>German</option><option>Hindi</option><option>Italian</option><option>Japanese</option><option>Korean</option><option>Portuguese</option><option>Russian</option><option>Spanish</option><option>Turkish</option><option>Urdu</option><option>Other</option></select>
-                    <input type="text" id="custom-target-language" maxlength="80" placeholder="Other language (type manually)" autocomplete="off" style="display:none;margin-top:8px">
-                    <small>زبان‌ها با نام انگلیسی نمایش داده می‌شوند / Languages are listed by their English names.</small>
+                    <label for="target-language">Target language</label>
+                    <select id="target-language">
+                        <option>Arabic</option>
+                        <option>Chinese</option>
+                        <option>English</option>
+                        <option selected>Persian</option>
+                        <option>French</option>
+                        <option>German</option>
+                        <option>Hindi</option>
+                        <option>Italian</option>
+                        <option>Japanese</option>
+                        <option>Korean</option>
+                        <option>Portuguese</option>
+                        <option>Russian</option>
+                        <option>Spanish</option>
+                        <option>Turkish</option>
+                        <option>Urdu</option>
+                        <option>Other</option>
+                    </select>
+                    <input type="text" id="custom-target-language" maxlength="80" placeholder="Type the language name" autocomplete="off" style="display:none;margin-top:8px">
+                    <small>Languages are listed by their English names. Choose Other to type any language.</small>
                 </div>
+
                 <div class="upload-area" id="dropZone">
-                    <div class="upload-icon">📁</div>
-                    <div class="upload-text">فایل SRT یا ASS/SSA را اینجا رها کنید</div>
-                    <div class="upload-hint">یا کلیک کنید تا فایل را انتخاب کنید</div>
+                    <div class="upload-icon">🎬</div>
+                    <div class="upload-text">Drop your SRT or ASS/SSA file here</div>
+                    <div class="upload-hint">or click to browse — one file at a time</div>
                     <input type="file" id="fileInput" accept=".srt,.ass,.ssa" style="display:none">
                 </div>
             </div>
@@ -498,20 +275,20 @@
             <div id="editor-section" style="display:none">
                 <div class="stats-bar">
                     <div class="stat-card">
-                        <div class="stat-label">فایل</div>
+                        <div class="stat-label">File</div>
                         <div class="stat-value" id="stat-filename">-</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">کل خطوط</div>
+                        <div class="stat-label">Total lines</div>
                         <div class="stat-value" id="stat-total">0</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">ترجمه شده</div>
+                        <div class="stat-label">Translated</div>
                         <div class="stat-value" id="stat-translated">0</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">وضعیت</div>
-                        <div class="stat-value" id="stat-status">آماده</div>
+                        <div class="stat-label">Status</div>
+                        <div class="stat-value" id="stat-status">Ready</div>
                     </div>
                 </div>
 
@@ -519,80 +296,89 @@
                     <div class="progress-bar">
                         <div class="progress-fill" id="progress-fill">0%</div>
                     </div>
-                    <div class="progress-text" id="progress-text">در حال ترجمه...</div>
+                    <div class="progress-text" id="progress-text">Translating…</div>
                 </div>
 
                 <div class="btn-group">
-                    <button class="btn btn-primary" id="btn-translate" onclick="startTranslation()">
-                        🚀 شروع ترجمه
-                    </button>
-                    <button class="btn btn-secondary" id="btn-download" onclick="downloadSub()" style="display:none">
-                        📥 دانلود ترجمهشده
-                    </button>
-                    <button class="btn btn-secondary" onclick="resetEditor()">
-                        🔄 فایل جدید
-                    </button>
+                    <button class="btn btn-primary" id="btn-translate" onclick="startTranslation()">Start translation</button>
+                    <button class="btn btn-secondary" id="btn-download" onclick="downloadSub()" style="display:none">Download translated file</button>
+                    <button class="btn btn-secondary" onclick="resetEditor()">New file</button>
                 </div>
 
                 <div class="columns">
                     <div class="column">
                         <div class="column-header">
-                            <span class="column-title">🇬🇧 متن اصلی</span>
-                            <span class="column-badge" id="badge-original">0 خط</span>
+                            <span class="column-title">Original</span>
+                            <span class="column-badge" id="badge-original">0 lines</span>
                         </div>
                         <div class="subtitle-list" id="original-list"></div>
                     </div>
                     <div class="column">
                         <div class="column-header">
-                            <span class="column-title" id="column-translated-title">ترجمه</span>
-                            <span class="column-badge" id="badge-translated">0 ترجمه</span>
+                            <span class="column-title" id="column-translated-title">Translation</span>
+                            <span class="column-badge" id="badge-translated">0 translated</span>
                         </div>
                         <div class="subtitle-list" id="translated-list"></div>
                     </div>
                 </div>
 
-                <div class="btn-group" style="justify-content:center; margin-top:30px;">
-                    <button class="btn btn-secondary" onclick="loadPage(currentPage - 1)" id="btn-prev">◀ قبلی</button>
-                    <span id="page-info" style="color:#888; padding:10px;">صفحه 1</span>
-                    <button class="btn btn-secondary" onclick="loadPage(currentPage + 1)" id="btn-next">بعدی ▶</button>
+                <div class="pager">
+                    <button class="btn btn-secondary" onclick="loadPage(currentPage - 1)" id="btn-prev">Previous</button>
+                    <span id="page-info">Page 1</span>
+                    <button class="btn btn-secondary" onclick="loadPage(currentPage + 1)" id="btn-next">Next</button>
                 </div>
             </div>
         </div>
 
-        <!-- Tab: Settings -->
         <div id="tab-settings" class="tab-content">
             <div class="settings-section">
-                <h3>🔑 کلید API</h3>
-                
+                <h3>🔑 API key</h3>
                 <div class="form-group">
-                    <label>کلید API (فقط در مرورگر شما ذخیره میشود)</label>
-                    <input type="password" id="api-key" placeholder="sk-..." dir="ltr">
+                    <label for="api-key">API key (saved only in your browser)</label>
+                    <input type="password" id="api-key" placeholder="sk-... or AIza..." dir="ltr">
                 </div>
             </div>
 
             <div class="settings-section">
-                <h3>🤖 تنظیمات مدل</h3>
-                
+                <h3>⚙️ Translation provider</h3>
+
                 <div class="form-group">
                     <label for="provider">Provider</label>
-                    <select id="provider"><option value="openai">OpenAI-compatible API</option><option value="google">Google AI Studio (Gemini)</option></select>
-                    <input type="text" id="base-url" placeholder="https://api.openai.com/v1">
-                    <div class="provider-help" id="provider-help">Google AI Studio: open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, sign in, click <b>Create API key</b>, then paste the key here. Keep it private.</div>
+                    <select id="provider">
+                        <option value="openai">OpenAI-compatible API</option>
+                        <option value="google">Google AI Studio (Gemini)</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
-                    <label>نام مدل</label>
-                    <input type="text" id="model-name" placeholder="muse-spark-1.3-contributor-free" dir="ltr">
+                    <label for="base-url">Base URL</label>
+                    <input type="text" id="base-url" placeholder="https://api.openai.com/v1" dir="ltr">
                 </div>
 
                 <div class="form-group">
-                    <label>تعداد خطوط در هر دسته</label>
+                    <label for="model-name">Model name</label>
+                    <input type="text" id="model-name" placeholder="gpt-4o-mini" dir="ltr">
+                </div>
+
+                <div class="form-group">
+                    <label for="batch-size">Subtitle lines per request</label>
                     <input type="number" id="batch-size" value="20" min="5" max="50">
                 </div>
 
-                <button class="btn btn-primary" onclick="saveSettings()">💾 ذخیره تنظیمات</button>
-                <button class="btn btn-secondary" id="btn-test" onclick="testConnection()">🔌 تست اتصال</button>
-                <div id="test-result" style="margin-top:12px; color:#888;"></div>
+                <div class="provider-help" id="provider-help">
+                    <strong>How to get a Google AI Studio API key</strong><br>
+                    1. Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.<br>
+                    2. Sign in with your Google account.<br>
+                    3. Click <b>Create API key</b> and choose or create a project.<br>
+                    4. Copy the key, paste it into the API key field above, and save your settings.<br>
+                    Keep the key private — it is stored only in this browser.
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+                    <button class="btn btn-secondary" id="btn-test" onclick="testConnection()">Test connection</button>
+                </div>
+                <div id="test-result" style="margin-top:12px; color:var(--muted); font-size:0.9rem;"></div>
             </div>
         </div>
     </div>
@@ -600,9 +386,12 @@
     <script>
         const SYSTEM_PROMPT = "You are a professional subtitle translator for movies and TV series. Translate from the source language into the target language requested by the user. Preserve the exact number and order of lines, tone, names and formatting tags. Do not add explanations or subtitle entries. Return one translation per input line.";
 
-
         const DEFAULT_MODEL = 'muse-spark-1.3-contributor-free';
         const CFG_KEY = 'at_config';
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        let targetLanguage = 'Persian';
+
         function getCfg() {
             let c = {};
             try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (e) {}
@@ -624,28 +413,18 @@
         let totalPages = 1;
         const PER_PAGE = 50;
 
-        // Tab switching
         function switchTab(tab, button) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-
             button.classList.add('active');
             document.getElementById('tab-' + tab).classList.add('active');
-
             if (tab === 'settings') loadSettings();
-        }
-
-        function switchUiLanguage(lang) {
-            document.documentElement.lang = lang;
-            document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-            document.querySelectorAll('[data-fa]').forEach(el => { el.textContent = el.dataset[lang] || el.dataset.fa; });
         }
 
         document.getElementById('target-language').addEventListener('change', e => {
             document.getElementById('custom-target-language').style.display = e.target.value === 'Other' ? 'block' : 'none';
         });
 
-        // Messages
         function showMessage(text, type) {
             const el = document.getElementById('message');
             el.textContent = text;
@@ -653,9 +432,8 @@
             setTimeout(() => el.classList.remove('active'), 7000);
         }
 
-        // ---------- Parsers (client-side ports) ----------
         function parseSRT(content) {
-            content = content.replace(/^﻿/, '');
+            content = content.replace(/^\uFEFF/, '');
             const out = [];
             for (const raw of content.split(/\n\s*\n/)) {
                 const lines = raw.trim().split('\n');
@@ -677,7 +455,7 @@
         function stripTags(t) { return t.replace(/\{[^}]*\}/g, ''); }
 
         function parseASS(content) {
-            content = content.replace(/^﻿/, '');
+            content = content.replace(/^\uFEFF/, '');
             const headerLines = [];
             const out = [];
             let inEvents = false, found = false, idx = 0;
@@ -789,7 +567,6 @@
             return tr.slice(0, texts.length);
         }
 
-        // ---------- UI ----------
         const dropZone = document.getElementById('dropZone');
         const fileInput = document.getElementById('fileInput');
 
@@ -812,7 +589,7 @@
             const reader = new FileReader();
             reader.onload = () => {
                 try {
-                    const content = String(reader.result || '').replace(/^﻿/, '');
+                    const content = String(reader.result || '').replace(/^\uFEFF/, '');
                     filename = file.name;
                     filetype = /\.(ass|ssa)$/i.test(file.name) ? 'ass' : 'srt';
                     if (filetype === 'ass') {
@@ -823,13 +600,13 @@
                         header = '';
                         blocks = parseSRT(content);
                     }
-                    if (!blocks.length) { showMessage('فایل خالی یا نامعتبر است', 'error'); return; }
+                    if (!blocks.length) { showMessage('The file is empty or not a valid subtitle file.', 'error'); return; }
                     currentPage = 0;
                     totalPages = Math.max(1, Math.ceil(blocks.length / PER_PAGE));
                     document.getElementById('stat-filename').textContent = filename;
                     document.getElementById('stat-total').textContent = blocks.length;
                     document.getElementById('stat-translated').textContent = '0';
-                    document.getElementById('stat-status').textContent = 'آماده';
+                    document.getElementById('stat-status').textContent = 'Ready';
 
                     document.getElementById('upload-section').style.display = 'none';
                     document.getElementById('editor-section').style.display = 'block';
@@ -838,13 +615,13 @@
                     document.getElementById('progress-container').classList.remove('active');
 
                     loadPage(0);
-                    showMessage(`فایل "${filename}" با ${blocks.length} خط آپلود شد`, 'success');
+                    showMessage(`Loaded "${filename}" with ${blocks.length} subtitle lines.`, 'success');
                 } catch (err) {
                     console.error(err);
-                    showMessage('خطا در خواندن فایل', 'error');
+                    showMessage('Could not read the file.', 'error');
                 }
             };
-            reader.onerror = () => showMessage('خطا در خواندن فایل', 'error');
+            reader.onerror = () => showMessage('Could not read the file.', 'error');
             reader.readAsText(file, 'utf-8');
         }
 
@@ -855,7 +632,7 @@
             currentPage = page;
             const start = page * PER_PAGE;
             renderSubtitles(blocks.slice(start, start + PER_PAGE));
-            document.getElementById('page-info').textContent = `صفحه ${page + 1} از ${totalPages}`;
+            document.getElementById('page-info').textContent = `Page ${page + 1} of ${totalPages}`;
             document.getElementById('btn-prev').disabled = page === 0;
             document.getElementById('btn-next').disabled = page >= totalPages - 1;
         }
@@ -875,8 +652,8 @@
                     <div class="subtitle-item">
                         <div class="subtitle-index">#${item.index}</div>
                         <div class="subtitle-content">
-                            <div class="subtitle-timestamp">${escapeHtml(item.timestamp)}</div>
-                            <div class="subtitle-text">${escapeHtml(item.text)}</div>
+                            <div class="subtitle-timestamp">${esc(item.timestamp)}</div>
+                            <div class="subtitle-text">${esc(item.text)}</div>
                         </div>
                     </div>`;
 
@@ -884,10 +661,10 @@
                     <div class="subtitle-item ${item.translated ? 'translated' : ''}">
                         <div class="subtitle-index">#${item.index}</div>
                         <div class="subtitle-content">
-                            <div class="subtitle-timestamp">${escapeHtml(item.timestamp)}</div>
+                            <div class="subtitle-timestamp">${esc(item.timestamp)}</div>
                             <div class="subtitle-translation" contenteditable="true"
                                  onblur="editTranslation(${item.index}, this.textContent)"
-                                 data-index="${item.index}">${escapeHtml(item.translation || '')}</div>
+                                 data-index="${item.index}">${esc(item.translation || '')}</div>
                         </div>
                     </div>`;
             });
@@ -895,14 +672,8 @@
             origList.innerHTML = origHtml;
             transList.innerHTML = transHtml;
 
-            document.getElementById('badge-original').textContent = items.length + ' خط';
-            document.getElementById('badge-translated').textContent = translatedCount + ' ترجمه';
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            document.getElementById('badge-original').textContent = items.length + ' lines';
+            document.getElementById('badge-translated').textContent = translatedCount + ' translated';
         }
 
         function editTranslation(index, text) {
@@ -914,23 +685,23 @@
             if (translating || !blocks.length) return;
             const cfg = getCfg();
             const targetSelect = document.getElementById('target-language');
-            const targetLanguage = targetSelect.value === 'Other' ? document.getElementById('custom-target-language').value.trim() : targetSelect.value;
-            if (!targetLanguage || targetLanguage.length > 80) return showMessage('زبان مقصد را وارد کنید (حداکثر ۸۰ نویسه)', 'error');
+            targetLanguage = targetSelect.value === 'Other' ? document.getElementById('custom-target-language').value.trim() : targetSelect.value;
+            if (!targetLanguage || targetLanguage.length > 80) return showMessage('Enter a target language (up to 80 characters).', 'error');
             if (!cfg.apiKey) {
-                showMessage('کلید API را در تب تنظیمات وارد کنید', 'error');
-                switchTab('settings');
+                showMessage('Add your API key in the Settings tab first.', 'error');
+                switchTab('settings', document.getElementById('tab-settings-btn'));
                 return;
             }
             translating = true;
             const btn = document.getElementById('btn-translate');
             btn.disabled = true;
-            btn.textContent = '⏳ در حال ترجمه...';
+            btn.textContent = 'Translating…';
 
             try {
                 const batches = batchBlocks(blocks, cfg.batchSize);
                 let done = 0;
                 document.getElementById('progress-container').classList.add('active');
-                document.getElementById('stat-status').textContent = 'در حال ترجمه';
+                document.getElementById('stat-status').textContent = 'Translating';
 
                 for (const b of batches) {
                     const texts = b.current.map(x => x.text);
@@ -941,30 +712,29 @@
                     document.getElementById('progress-fill').style.width = pct + '%';
                     document.getElementById('progress-fill').textContent = pct + '%';
                     document.getElementById('stat-translated').textContent = done;
-                    document.getElementById('progress-text').textContent =
-                        `${done} از ${blocks.length} خط ترجمه شد`;
+                    document.getElementById('progress-text').textContent = `${done} of ${blocks.length} lines translated`;
                     await new Promise(r => setTimeout(r, 400));
                 }
 
-                document.getElementById('progress-text').textContent = '✅ ترجمه کامل شد!';
-                document.getElementById('stat-status').textContent = 'کامل ✅';
-                document.getElementById('column-translated-title').textContent = `ترجمه به ${targetLanguage}`;
+                document.getElementById('progress-text').textContent = 'Translation complete.';
+                document.getElementById('stat-status').textContent = 'Done';
+                document.getElementById('column-translated-title').textContent = `Translation (${targetLanguage})`;
                 document.getElementById('btn-download').style.display = 'inline-block';
                 loadPage(0);
-                showMessage('ترجمه با موفقیت کامل شد!', 'success');
+                showMessage('Translation finished successfully.', 'success');
             } catch (err) {
                 console.error(err);
-                document.getElementById('stat-status').textContent = 'خطا ❌';
+                document.getElementById('stat-status').textContent = 'Error';
                 const s = String(err && err.message ? err.message : err);
                 if (s.includes('Failed to fetch')) {
-                    showMessage('اتصال به API برقرار نشد — اینترنت/VPN یا CORS سرویس را بررسی کنید', 'error');
+                    showMessage('Could not reach the API — check your connection or whether the provider allows browser (CORS) requests.', 'error');
                 } else {
-                    showMessage('خطا در ترجمه: ' + s.slice(0, 200), 'error');
+                    showMessage('Translation failed: ' + s.slice(0, 200), 'error');
                 }
             } finally {
                 translating = false;
                 btn.disabled = false;
-                btn.textContent = '🚀 شروع ترجمه';
+                btn.textContent = 'Start translation';
             }
         }
 
@@ -975,7 +745,7 @@
                 content = blocksToAss(header, blocks);
                 ext = (filename.toLowerCase().endsWith('.ssa')) ? '.ssa' : '.ass';
             } else {
-                content = '﻿' + blocksToSrt(blocks);
+                content = '\uFEFF' + blocksToSrt(blocks);
                 ext = '.srt';
             }
             const base = filename.replace(/\.[^.]+$/, '');
@@ -987,9 +757,6 @@
             a.click();
             setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
         }
-
-        // سازگاری با نسخه قبلی
-        function downloadSrt() { downloadSub(); }
 
         function resetEditor() {
             translating = false;
@@ -1003,9 +770,7 @@
             fileInput.value = '';
         }
 
-        // Settings (localStorage)
         function loadSettings() {
-            const c = getCfg();
             let raw = {};
             try { raw = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (e) {}
             document.getElementById('api-key').value = raw.apiKey || '';
@@ -1013,12 +778,18 @@
             document.getElementById('model-name').value = raw.model || DEFAULT_MODEL;
             document.getElementById('batch-size').value = raw.batchSize || 20;
             document.getElementById('provider').value = raw.provider || 'openai';
+            syncProviderFields();
+        }
+
+        function syncProviderFields() {
+            const google = document.getElementById('provider').value === 'google';
+            document.getElementById('provider-help').style.display = google ? 'block' : 'none';
+            document.getElementById('base-url').style.display = google ? 'none' : 'block';
         }
 
         document.getElementById('provider').addEventListener('change', e => {
-            document.getElementById('provider-help').style.display = e.target.value === 'google' ? 'block' : 'none';
-            document.getElementById('base-url').style.display = e.target.value === 'google' ? 'none' : 'block';
             if (e.target.value === 'google') document.getElementById('model-name').value = 'gemini-2.0-flash';
+            syncProviderFields();
         });
 
         function saveSettings() {
@@ -1030,7 +801,7 @@
                 batchSize: batch,
                 provider: document.getElementById('provider').value
             }));
-            showMessage('تنظیمات در مرورگر ذخیره شد', 'success');
+            showMessage('Settings saved in this browser.', 'success');
         }
 
         async function testConnection() {
@@ -1038,15 +809,15 @@
             const btn = document.getElementById('btn-test');
             if (!box || !btn) return;
             btn.disabled = true;
-            box.style.color = '#888';
-            box.textContent = '⏳ در حال تست اتصال...';
+            box.style.color = 'var(--muted)';
+            box.textContent = 'Testing connection…';
             const trimSlash = (s) => (s || '').replace(/\/+$/, '');
             const baseUrl = trimSlash(document.getElementById('base-url').value) || 'https://api.openai.com/v1';
             const apiKey = document.getElementById('api-key').value.trim();
             const model = document.getElementById('model-name').value.trim() || DEFAULT_MODEL;
             if (!apiKey) {
-                box.style.color = '#ef5350';
-                box.textContent = '❌ کلید API را وارد و ذخیره کنید';
+                box.style.color = 'var(--err)';
+                box.textContent = 'Enter and save an API key first.';
                 btn.disabled = false;
                 return;
             }
@@ -1057,25 +828,30 @@
                     : baseUrl + '/models', { headers: google ? {} : { 'Authorization': 'Bearer ' + apiKey } });
                 if (!res.ok) {
                     const t = await res.text();
-                    box.style.color = '#ef5350';
-                    box.textContent = `❌ API خطای ${res.status} داد: ` + t.slice(0, 200);
+                    box.style.color = 'var(--err)';
+                    box.textContent = `API returned error ${res.status}: ` + t.slice(0, 200);
                 } else {
                     const data = await res.json();
-                    if (google) { box.style.color = '#4caf50'; box.textContent = `✅ Google AI Studio connection successful — ${data.displayName || model}`; btn.disabled = false; return; }
+                    if (google) {
+                        box.style.color = 'var(--ok)';
+                        box.textContent = `Google AI Studio connection successful — ${data.displayName || model}`;
+                        btn.disabled = false;
+                        return;
+                    }
                     const ids = (data.data || []).map(m => m.id).slice(0, 8);
                     const hit = ids.some(i => i && (i.includes(model) || model.includes(i)));
-                    box.style.color = '#4caf50';
-                    box.textContent = `✅ اتصال موفق — مدل «${model}» ` +
-                        (hit ? 'در لیست مدلها هست ✅' : 'در لیست مدلها دیده نشد ⚠️ (اسم مدل رو چک کن)') +
-                        (ids.length ? ' (مدلها: ' + ids.join(', ') + ')' : '');
+                    box.style.color = 'var(--ok)';
+                    box.textContent = `Connection successful — model "${model}" ` +
+                        (hit ? 'is available.' : 'was not found in the model list (check the name).') +
+                        (ids.length ? ' Models: ' + ids.join(', ') : '');
                 }
             } catch (err) {
                 const s = String((err && err.message) || err);
-                box.style.color = '#ef5350';
+                box.style.color = 'var(--err)';
                 if (s.includes('Failed to fetch')) {
-                    box.textContent = '❌ مرورگر نتوانست وصل شود — این سرویس CORS نمیدهد. از نسخه لوکال (python3 app.py) استفاده کن که محدودیت مرورگر ندارد.';
+                    box.textContent = 'The browser could not connect — this API may not allow browser (CORS) requests. The Flask version (python app.py) translates from the server instead.';
                 } else {
-                    box.textContent = '❌ خطا: ' + s.slice(0, 200);
+                    box.textContent = 'Error: ' + s.slice(0, 200);
                 }
             } finally {
                 btn.disabled = false;
