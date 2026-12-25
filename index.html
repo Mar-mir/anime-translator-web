@@ -443,13 +443,15 @@
         
         .target-language { max-width: 420px; margin: 0 auto 20px; text-align: right; }
         .target-language small { display: block; margin-top: 8px; color: #b7c3d3; }
-        .target-language input { background: #101827; border: 1px solid #52627c; color: #f5f7fa; border-radius: 10px; padding: 13px 15px; width: 100%; font: inherit; }
+        .target-language input, .target-language select { background: #101827; border: 1px solid #52627c; color: #f5f7fa; border-radius: 10px; padding: 13px 15px; width: 100%; font: inherit; }
         body { color: #f5f7fa; }
         .header h1, .column-title, .settings-section h3 { color: #ffb14a; }
         .header p, .stat-label, .upload-hint { color: #c5cfdd; }
         .stat-card, .column, .settings-section { border-color: #36465f; }
         .btn-primary { background: #ffb14a; color: #172033; font-weight: 700; }
         .btn-secondary { color: #ffb14a; border-color: #ffb14a; }
+        .provider-help { display: none; }
+        .language-switcher { direction: ltr; display: flex; gap: 8px; margin-bottom: 16px; }
         .target-language input:focus-visible, button:focus-visible, .upload-area:focus-visible { outline: 3px solid #ffb14a; outline-offset: 3px; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
         /* Responsive */
@@ -464,8 +466,8 @@
     <div class="container">
         <div class="header">
             <h1>🎬 ترجمهٔ زیرنویس فیلم و سریال</h1>
-            <p style="margin-top:8px; font-size:0.85em;">این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود.</p>
-            <p>فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید.</p>
+            <p data-fa="این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود." data-en="This is a static page; online translation requires the Flask service to be deployed." style="margin-top:8px; font-size:0.85em;">این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود.</p>
+            <p data-fa="فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید." data-en="Upload an SRT or ASS/SSA file, choose a target language, and download the translation.">فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید.</p>
         </div>
 
         <div id="message" class="message"></div>
