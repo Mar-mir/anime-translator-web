@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ترجمه زیرنویس انیمه</title>
+    <title>زیرنویس‌یار | ترجمهٔ آنلاین فیلم و سریال</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Arial:wght@400;700&display=swap');
         
@@ -441,40 +441,48 @@
             border-radius: 4px;
         }
         
+        .target-language { max-width: 420px; margin: 0 auto 20px; text-align: right; }
+        .target-language small { display: block; margin-top: 8px; color: #b7c3d3; }
+        .target-language input { background: #101827; border: 1px solid #52627c; color: #f5f7fa; border-radius: 10px; padding: 13px 15px; width: 100%; font: inherit; }
+        body { color: #f5f7fa; }
+        .header h1, .column-title, .settings-section h3 { color: #ffb14a; }
+        .header p, .stat-label, .upload-hint { color: #c5cfdd; }
+        .stat-card, .column, .settings-section { border-color: #36465f; }
+        .btn-primary { background: #ffb14a; color: #172033; font-weight: 700; }
+        .btn-secondary { color: #ffb14a; border-color: #ffb14a; }
+        .target-language input:focus-visible, button:focus-visible, .upload-area:focus-visible { outline: 3px solid #ffb14a; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
         /* Responsive */
         @media (max-width: 900px) {
-            .columns {
-                grid-template-columns: 1fr;
-            }
-            
-            .upload-area {
-                padding: 40px 20px;
-            }
-            
-            .header h1 {
-                font-size: 1.8em;
-            }
+            .columns { grid-template-columns: 1fr; }
+            .upload-area { padding: 40px 20px; }
+            .header h1 { font-size: 1.8em; }
         }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>🎬 ترجمه زیرنویس انیمه</h1>
-            <p style="margin-top:8px; font-size:0.85em;">🌐 نسخه آنلاین (GitHub Pages) — کلید API فقط در مرورگر شما میماند</p>
-            <p>فایل SRT یا ASS/SSA خود را آپلود کنید و ترجمه فارسی دریافت کنید</p>
+            <h1>🎬 ترجمهٔ زیرنویس فیلم و سریال</h1>
+            <p style="margin-top:8px; font-size:0.85em;">این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود.</p>
+            <p>فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید.</p>
         </div>
 
         <div id="message" class="message"></div>
 
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('translate')">📝 ترجمه</button>
-            <button class="tab-btn" onclick="switchTab('settings')">⚙️ تنظیمات</button>
+            <button class="tab-btn active" onclick="switchTab('translate', this)">📝 ترجمه</button>
+            <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ تنظیمات</button>
         </div>
 
         <!-- Tab: Translate -->
         <div id="tab-translate" class="tab-content active">
             <div id="upload-section">
+                <div class="form-group target-language">
+                    <label for="target-language">زبان مقصد</label>
+                    <input type="text" id="target-language" value="Persian" maxlength="80" placeholder="مثلاً Spanish یا فارسی" autocomplete="off">
+                    <small>مثلاً Spanish، Español یا فارسی</small>
+                </div>
                 <div class="upload-area" id="dropZone">
                     <div class="upload-icon">📁</div>
                     <div class="upload-text">فایل SRT یا ASS/SSA را اینجا رها کنید</div>
@@ -532,7 +540,7 @@
                     </div>
                     <div class="column">
                         <div class="column-header">
-                            <span class="column-title">🇮🇷 ترجمه فارسی</span>
+                            <span class="column-title" id="column-translated-title">ترجمه</span>
                             <span class="column-badge" id="badge-translated">0 ترجمه</span>
                         </div>
                         <div class="subtitle-list" id="translated-list"></div>
@@ -584,7 +592,8 @@
     </div>
 
     <script>
-        const SYSTEM_PROMPT = "You are a professional anime subtitle translator. Translate English anime dialogue to natural, colloquial Persian (Farsi).\n\nRULES:\n1. Translate ONLY the text provided, do NOT add or remove any lines\n2. Keep the same number of lines as input\n3. Use natural Persian that anime fans would use\n4. Preserve anime-specific terms appropriately\n5. Do NOT include line numbers or timestamps in your response\n6. Each translated line should be on a separate line\n7. If a line is empty or just a sound effect (like *sigh*, *gasps*), translate it naturally\n8. For names, keep the original Japanese name or use common Persian fan translations\n9. Be concise - subtitle lines should be short and readable\n10. Match the tone: casual dialogue should stay casual, dramatic should stay dramatic";
+        const SYSTEM_PROMPT = "You are a professional subtitle translator for movies and TV series. Translate from the source language into the target language requested by the user. Preserve the exact number and order of lines, tone, names and formatting tags. Do not add explanations or subtitle entries. Return one translation per input line.";
+
 
         const DEFAULT_MODEL = 'muse-spark-1.3-contributor-free';
         const CFG_KEY = 'at_config';
@@ -609,11 +618,11 @@
         const PER_PAGE = 50;
 
         // Tab switching
-        function switchTab(tab) {
+        function switchTab(tab, button) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
 
-            event.target.classList.add('active');
+            button.classList.add('active');
             document.getElementById('tab-' + tab).classList.add('active');
 
             if (tab === 'settings') loadSettings();
@@ -731,13 +740,13 @@
                 .map(l => l.replace(/^\d+[\.\)]\s*/, '')).filter(Boolean);
         }
 
-        async function translateBatch(texts, before, after, cfg) {
+        async function translateBatch(texts, before, after, cfg, targetLanguage) {
             const parts = [];
             if (before.length) parts.push('Previous lines (for context only, do NOT translate these):\n' + before.map(b => `[context] ${b.text}`).join('\n'));
             parts.push('NOW TRANSLATE THE FOLLOWING LINES:\n');
             texts.forEach((t, i) => parts.push(`${i + 1}. ${t}`));
             if (after.length) parts.push('\nNext lines (for context only, do NOT translate these):\n' + after.map(b => `[context] ${b.text}`).join('\n'));
-            parts.push(`\nTranslate exactly ${texts.length} lines. Output ONLY the Persian translations, one per line, numbered ${texts.length}.`);
+            parts.push(`\nTranslate exactly ${texts.length} lines into ${targetLanguage}. Output ONLY the translations, one per line, numbered 1 through ${texts.length}.`);
             const res = await fetch(cfg.baseUrl + '/chat/completions', {
                 method: 'POST',
                 headers: { 'Authorization': 'Bearer ' + cfg.apiKey, 'Content-Type': 'application/json' },
@@ -882,6 +891,8 @@
         async function startTranslation() {
             if (translating || !blocks.length) return;
             const cfg = getCfg();
+            const targetLanguage = document.getElementById('target-language').value.trim();
+            if (!targetLanguage || targetLanguage.length > 80) return showMessage('زبان مقصد را وارد کنید (حداکثر ۸۰ نویسه)', 'error');
             if (!cfg.apiKey) {
                 showMessage('کلید API را در تب تنظیمات وارد کنید', 'error');
                 switchTab('settings');
@@ -900,7 +911,7 @@
 
                 for (const b of batches) {
                     const texts = b.current.map(x => x.text);
-                    const tr = await translateBatch(texts, b.before, b.after, cfg);
+                    const tr = await translateBatch(texts, b.before, b.after, cfg, targetLanguage);
                     b.current.forEach((blk, i) => { blk.translation = tr[i] || ''; blk.translated = true; });
                     done += b.current.length;
                     const pct = Math.round((b.n / b.total) * 100);
@@ -914,6 +925,7 @@
 
                 document.getElementById('progress-text').textContent = '✅ ترجمه کامل شد!';
                 document.getElementById('stat-status').textContent = 'کامل ✅';
+                document.getElementById('column-translated-title').textContent = `ترجمه به ${targetLanguage}`;
                 document.getElementById('btn-download').style.display = 'inline-block';
                 loadPage(0);
                 showMessage('ترجمه با موفقیت کامل شد!', 'success');
@@ -947,7 +959,7 @@
             const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = base + '_fa' + ext;
+            a.download = base + '_' + targetLanguage.replace(/[^\p{L}\p{N}-]+/gu, '_').slice(0, 40) + ext;
             document.body.appendChild(a);
             a.click();
             setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

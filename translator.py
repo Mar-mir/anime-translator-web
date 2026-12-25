@@ -12,19 +12,18 @@ CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.j
 
 DEFAULT_MODEL = "muse-spark-1.3-contributor-free"
 
-SYSTEM_PROMPT = """You are a professional anime subtitle translator. Translate English anime dialogue to natural, colloquial Persian (Farsi).
+SYSTEM_PROMPT = """You are a professional subtitle translator for movies and TV series.
+Translate the dialogue from the source language into the target language requested by the user.
 
 RULES:
-1. Translate ONLY the text provided, do NOT add or remove any lines
-2. Keep the same number of lines as input
-3. Use natural Persian that anime fans would use
-4. Preserve anime-specific terms appropriately
-5. Do NOT include line numbers or timestamps in your response
-6. Each translated line should be on a separate line
-7. If a line is empty or just a sound effect (like *sigh*, *gasps*), translate it naturally
-8. For names, keep the original Japanese name or use common Persian fan translations
-9. Be concise - subtitle lines should be short and readable
-10. Match the tone: casual dialogue should stay casual, dramatic should stay dramatic"""
+1. Translate only the supplied subtitle text; do not add or remove entries.
+2. Preserve the exact number and order of subtitle lines.
+3. Use natural, idiomatic dialogue appropriate to the target language.
+4. Preserve meaning, tone, names, and subtitle formatting tags.
+5. Do not include numbering, timestamps, explanations, or source text in your output.
+6. Return exactly one translated subtitle entry per numbered input line.
+7. Translate sound effects naturally when appropriate.
+8. Keep dialogue concise and readable as subtitles."""
 
 
 def load_config() -> dict:
@@ -59,7 +58,8 @@ def translate_batch(
     context_after: List[SubtitleBlock] = None,
     api_key: str = None,
     model: str = None,
-    base_url: str = None
+    base_url: str = None,
+    target_language: str = "Persian"
 ) -> List[str]:
     """
     ترجمه یک دسته متن
@@ -90,7 +90,7 @@ def translate_batch(
         ctx_text = '\n'.join([f"[context] {b.text}" for b in context_after])
         prompt_parts.append(f"\nNext lines (for context only, do NOT translate these):\n{ctx_text}")
 
-    prompt_parts.append(f"\nTranslate exactly {len(texts)} lines. Output ONLY the Persian translations, one per line, numbered {len(texts)}.")
+    prompt_parts.append(f"\nTranslate exactly {len(texts)} lines into {target_language}. Output ONLY the translations, one per line, numbered 1 through {len(texts)}.")
 
     prompt = '\n\n'.join(prompt_parts)
 
@@ -130,7 +130,8 @@ def translate_subtitles(
     model: str = None,
     base_url: str = None,
     batch_size: int = 20,
-    progress_callback: Callable = None
+    progress_callback: Callable = None,
+    target_language: str = "Persian"
 ) -> List[SubtitleBlock]:
     """
     ترجمه تمام زیرنویس‌ها با پیشرفت
@@ -153,7 +154,8 @@ def translate_subtitles(
                 context_after=batch_info['context_after'],
                 api_key=api_key,
                 model=model,
-                base_url=base_url
+                base_url=base_url,
+                target_language=target_language
             )
 
             for block, trans in zip(current_batch, translations):

@@ -129,7 +129,7 @@ def upload_file():
 
 @app.route("/api/translate", methods=["POST"])
 def start_translation():
-    data = request.json
+    data = request.json or {}
     job_id = data.get("job_id")
 
     if not job_id or job_id not in translation_jobs:
@@ -144,11 +144,15 @@ def start_translation():
     model = data.get("model") or load_config().get("default_model", DEFAULT_MODEL)
     base_url = data.get("base_url") or load_config().get("base_url", "https://api.openai.com/v1")
     batch_size = int(data.get("batch_size") or load_config().get("batch_size", 20))
+    target_language = data.get("target_language", "Persian").strip()
 
+    if not target_language or len(target_language) > 80:
+        return jsonify({"error": "نام زبان مقصد باید بین 1 تا 80 نویسه باشد"}), 400
     if not api_key:
         return jsonify({"error": "کلید API تنظیم نشده"}), 400
 
     job["status"] = "translating"
+    job["target_language"] = target_language
     job["progress"] = 0
     job["translated_count"] = 0
 
@@ -170,7 +174,8 @@ def start_translation():
                 model=model,
                 base_url=base_url,
                 batch_size=batch_size,
-                progress_callback=progress_callback
+                progress_callback=progress_callback,
+                target_language=target_language
             )
         except Exception as e:
             job["status"] = "error"
@@ -275,7 +280,7 @@ def download_sub(job_id):
     return send_file(
         output_path,
         as_attachment=True,
-        download_name=f"{original_name}_fa{ext}",
+        download_name=f"{original_name}_{job.get('target_language', 'translated')}{ext}",
         mimetype=mime
     )
 
