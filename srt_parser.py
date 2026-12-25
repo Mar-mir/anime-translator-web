@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""پارسر فایل‌های زیرنویس SRT"""
+"""SRT subtitle parser."""
 import re
 from dataclasses import dataclass, field
 from typing import List, Optional
@@ -15,11 +15,11 @@ class SubtitleBlock:
 
 
 def parse_srt(content: str) -> List[SubtitleBlock]:
-    """پارس محتوای SRT و بازگشت لیست زیرنویس‌ها"""
+    """Parse SRT content into a list of subtitle blocks."""
     blocks = []
-    # حذف BOM
+    # Strip BOM
     content = content.replace('\ufeff', '')
-    # جدا کردن بلوک‌ها با دو خط خالی
+    # Split blocks on blank lines
     raw_blocks = re.split(r'\n\s*\n', content.strip())
 
     for block in raw_blocks:
@@ -27,7 +27,7 @@ def parse_srt(content: str) -> List[SubtitleBlock]:
         if len(lines) < 2:
             continue
 
-        # پیدا کردن خط timestamp
+        # Find the timestamp line
         ts_idx = -1
         for i, line in enumerate(lines):
             if '-->' in line:
@@ -37,7 +37,7 @@ def parse_srt(content: str) -> List[SubtitleBlock]:
         if ts_idx < 0:
             continue
 
-        # شماره زیرنویس (خط قبل از timestamp)
+        # Subtitle number is the line before the timestamp
         try:
             idx = int(lines[ts_idx - 1].strip())
         except (ValueError, IndexError):
@@ -57,7 +57,7 @@ def parse_srt(content: str) -> List[SubtitleBlock]:
 
 
 def blocks_to_srt(blocks: List[SubtitleBlock]) -> str:
-    """تبدیل لیست بلوک‌ها به فرمت SRT"""
+    """Serialize subtitle blocks back to SRT."""
     parts = []
     for b in blocks:
         text = b.translation if b.translated else b.text
@@ -66,10 +66,7 @@ def blocks_to_srt(blocks: List[SubtitleBlock]) -> str:
 
 
 def batch_blocks(blocks: List[SubtitleBlock], batch_size: int = 20, context_lines: int = 5) -> List[dict]:
-    """
-    دسته‌بندی بلوک‌ها برای ترجمه
-    هر دسته شامل batch_size خط + context_lines خط قبل و بعد
-    """
+    """Group blocks into batches with context lines before and after."""
     batches = []
     total = len(blocks)
 
@@ -93,16 +90,13 @@ def batch_blocks(blocks: List[SubtitleBlock], batch_size: int = 20, context_line
 
 
 def extract_translation(response: str, batch_size: int) -> List[str]:
-    """
-    استخراج ترجمه‌ها از پاسخ مدل
-    فرمت مورد انتظار: هر خط ترجمه در یک خط جداگانه
-    """
+    """Extract one translation per line from the model response."""
     lines = [l.strip() for l in response.strip().split('\n') if l.strip()]
 
-    # اگه تعداد خطوط کمتر از batch_size بود، خطوط خالی رو نادیده بگیر
+    # Ignore empty lines and strip leading numbering such as "1. translate"
     translations = []
     for line in lines:
-        # حذف شماره خط اگه وجود داشته باشه (مثلاً "1. ترجمه")
+
         cleaned = re.sub(r'^\d+[\.\)]\s*', '', line)
         if cleaned:
             translations.append(cleaned)
