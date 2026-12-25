@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
-"""
-وب‌اپ ترجمه زیرنویس انیمه
-Flask backend with real-time translation
-"""
+"""Subtitle translator web app (Flask backend with background translation)."""
 import os
-import json
 import uuid
 import threading
-from flask import Flask, render_template, request, jsonify, send_file, session
+import requests as http
+from flask import Flask, render_template, request, jsonify, send_file
 from werkzeug.utils import secure_filename
 from srt_parser import parse_srt, blocks_to_srt
 from ssa_parser import parse_ass, blocks_to_ass, is_ass_filename
 from translator import (
     translate_subtitles, load_config, save_config,
-    get_api_key, get_all_api_keys, DEFAULT_MODEL
+    get_api_key, DEFAULT_MODEL, GOOGLE_MODEL, GOOGLE_ENDPOINT,
 )
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
 
-UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-# ذخیره وضعیت ترجمه در حافظه
+# In-memory job state.
 translation_jobs = {}
+
+
+def mask_key(key: str) -> str:
+    return key[:8] + "..." + key[-4:] if len(key) > 12 else "***"
 
 
 @app.route("/")
@@ -34,16 +36,15 @@ def index():
 @app.route("/api/config", methods=["GET"])
 def get_config():
     config = load_config()
-    # مخفی کردن کلیدها
     safe_config = config.copy()
-    safe_config["api_keys"] = [k[:8] + "..." + k[-4:] if len(k) > 12 else "***" for k in config.get("api_keys", [])]
+    safe_config["api_keys"] = [mask_key(k) for k in config.get("api_keys", [])]
     safe_config["has_api_key"] = bool(get_api_key())
     return jsonify(safe_config)
 
 
 @app.route("/api/config", methods=["POST"])
 def update_config():
-    data = request.json
+    data = request.json or {}
     config = load_config()
 
     if "api_keys" in data:
@@ -54,30 +55,30 @@ def update_config():
         config["default_model"] = data["default_model"]
     if "batch_size" in data:
         config["batch_size"] = int(data["batch_size"])
+    if data.get("provider") in ("openai", "google"):
+        config["provider"] = data["provider"]
 
     save_config(config)
-    return jsonify({"ok": True, "message": "تنظیمات ذخیره شد"})
+    return jsonify({"ok": True, "message": "Settings saved."})
 
 
 @app.route("/api/upload", methods=["POST"])
 def upload_file():
     if "file" not in request.files:
-        return jsonify({"error": "فایلی ارسال نشد"}), 400
+        return jsonify({"error": "No file was uploaded."}), 400
 
     file = request.files["file"]
     if not file.filename:
-        return jsonify({"error": "نام فایل خالی است"}), 400
+        return jsonify({"error": "The file name is empty."}), 400
 
     if not file.filename.lower().endswith(('.srt', '.ass', '.ssa')):
-        return jsonify({"error": "فقط فایل SRT و ASS/SSA پشتیبانی میشود"}), 400
+        return jsonify({"error": "Only SRT and ASS/SSA files are supported."}), 400
 
-    # ذخیره فایل
     job_id = str(uuid.uuid4())[:8]
     filename = secure_filename(file.filename)
     filepath = os.path.join(UPLOAD_DIR, f"{job_id}_{filename}")
     file.save(filepath)
 
-    # پارس کردن (تشخیص فرمت از روی پسوند)
     filetype = "ass" if is_ass_filename(filename) else "srt"
     header = ""
     try:
@@ -88,12 +89,11 @@ def upload_file():
         else:
             blocks = parse_srt(content)
     except Exception as e:
-        return jsonify({"error": f"خطا در خواندن فایل: {str(e)}"}), 400
+        return jsonify({"error": f"Could not read the file: {str(e)}"}), 400
 
     if not blocks:
-        return jsonify({"error": "فایل خالی یا نامعتبر است"}), 400
+        return jsonify({"error": "The file is empty or not a valid subtitle file."}), 400
 
-    # ذخیره در حافظه
     translation_jobs[job_id] = {
         "blocks": blocks,
         "filename": filename,
@@ -103,19 +103,8 @@ def upload_file():
         "status": "uploaded",
         "progress": 0,
         "translated_count": 0,
-        "total_lines": len(blocks)
+        "total_lines": len(blocks),
     }
-
-    # برگرداندن پیش‌نمایش (۲۰ خط اول)
-    preview = []
-    for b in blocks[:20]:
-        preview.append({
-            "index": b.index,
-            "timestamp": b.timestamp,
-            "text": b.text,
-            "translation": "",
-            "translated": False
-        })
 
     return jsonify({
         "ok": True,
@@ -123,7 +112,6 @@ def upload_file():
         "filename": filename,
         "filetype": filetype,
         "total_lines": len(blocks),
-        "preview": preview
     })
 
 
@@ -133,28 +121,30 @@ def start_translation():
     job_id = data.get("job_id")
 
     if not job_id or job_id not in translation_jobs:
-        return jsonify({"error": "کار یافت نشد"}), 404
+        return jsonify({"error": "Job not found."}), 404
 
     job = translation_jobs[job_id]
-
     if job["status"] == "translating":
-        return jsonify({"error": "ترجمه در حال انجام است"}), 400
+        return jsonify({"error": "This file is already being translated."}), 400
 
+    config = load_config()
     api_key = data.get("api_key") or get_api_key()
-    model = data.get("model") or load_config().get("default_model", DEFAULT_MODEL)
-    base_url = data.get("base_url") or load_config().get("base_url", "https://api.openai.com/v1")
-    batch_size = int(data.get("batch_size") or load_config().get("batch_size", 20))
-    target_language = data.get("target_language", "Persian").strip()
+    model = data.get("model") or config.get("default_model", DEFAULT_MODEL)
+    base_url = data.get("base_url") or config.get("base_url", "https://api.openai.com/v1")
+    batch_size = int(data.get("batch_size") or config.get("batch_size", 20))
+    provider = data.get("provider") or config.get("provider", "openai")
+    target_language = (data.get("target_language") or "Persian").strip()
 
     if not target_language or len(target_language) > 80:
-        return jsonify({"error": "نام زبان مقصد باید بین 1 تا 80 نویسه باشد"}), 400
+        return jsonify({"error": "The target language must be 1-80 characters."}), 400
     if not api_key:
-        return jsonify({"error": "کلید API تنظیم نشده"}), 400
+        return jsonify({"error": "No API key configured. Add one in Settings."}), 400
 
     job["status"] = "translating"
     job["target_language"] = target_language
     job["progress"] = 0
     job["translated_count"] = 0
+    job["error"] = None
 
     def progress_callback(current, total, translated, total_lines, error=None):
         job["progress"] = int((current / total) * 100) if total > 0 else 0
@@ -175,23 +165,21 @@ def start_translation():
                 base_url=base_url,
                 batch_size=batch_size,
                 progress_callback=progress_callback,
-                target_language=target_language
+                target_language=target_language,
+                provider=provider,
             )
         except Exception as e:
             job["status"] = "error"
             job["error"] = str(e)
 
-    thread = threading.Thread(target=run_translation)
-    thread.daemon = True
-    thread.start()
-
-    return jsonify({"ok": True, "message": "ترجمه شروع شد"})
+    threading.Thread(target=run_translation, daemon=True).start()
+    return jsonify({"ok": True, "message": "Translation started."})
 
 
 @app.route("/api/status/<job_id>")
 def get_status(job_id):
     if job_id not in translation_jobs:
-        return jsonify({"error": "کار یافت نشد"}), 404
+        return jsonify({"error": "Job not found."}), 404
 
     job = translation_jobs[job_id]
     return jsonify({
@@ -199,14 +187,14 @@ def get_status(job_id):
         "progress": job["progress"],
         "translated_count": job["translated_count"],
         "total_lines": job["total_lines"],
-        "error": job.get("error")
+        "error": job.get("error"),
     })
 
 
 @app.route("/api/preview/<job_id>")
 def get_preview(job_id):
     if job_id not in translation_jobs:
-        return jsonify({"error": "کار یافت نشد"}), 404
+        return jsonify({"error": "Job not found."}), 404
 
     job = translation_jobs[job_id]
     page = int(request.args.get("page", 0))
@@ -214,36 +202,33 @@ def get_preview(job_id):
     start = page * per_page
     end = start + per_page
 
-    items = []
-    for b in job["blocks"][start:end]:
-        items.append({
-            "index": b.index,
-            "timestamp": b.timestamp,
-            "text": b.text,
-            "translation": b.translation,
-            "translated": b.translated
-        })
+    items = [{
+        "index": b.index,
+        "timestamp": b.timestamp,
+        "text": b.text,
+        "translation": b.translation,
+        "translated": b.translated,
+    } for b in job["blocks"][start:end]]
 
     return jsonify({
         "items": items,
         "total": len(job["blocks"]),
         "page": page,
         "per_page": per_page,
-        "total_pages": (len(job["blocks"]) + per_page - 1) // per_page
+        "total_pages": (len(job["blocks"]) + per_page - 1) // per_page,
     })
 
 
 @app.route("/api/edit/<job_id>", methods=["POST"])
 def edit_translation(job_id):
     if job_id not in translation_jobs:
-        return jsonify({"error": "کار یافت نشد"}), 404
+        return jsonify({"error": "Job not found."}), 404
 
-    data = request.json
+    data = request.json or {}
     index = data.get("index")
     translation = data.get("translation")
 
-    job = translation_jobs[job_id]
-    for b in job["blocks"]:
+    for b in translation_jobs[job_id]["blocks"]:
         if b.index == index:
             b.translation = translation
             b.translated = True
@@ -255,7 +240,7 @@ def edit_translation(job_id):
 @app.route("/api/download/<job_id>")
 def download_sub(job_id):
     if job_id not in translation_jobs:
-        return jsonify({"error": "کار یافت نشد"}), 404
+        return jsonify({"error": "Job not found."}), 404
 
     job = translation_jobs[job_id]
     filetype = job.get("filetype", "srt")
@@ -265,13 +250,10 @@ def download_sub(job_id):
         ext = os.path.splitext(job["filename"])[1].lower() or ".ass"
         if ext not in (".ass", ".ssa"):
             ext = ".ass"
-        mime = 'text/plain'
     else:
         content = blocks_to_srt(job["blocks"])
         ext = ".srt"
-        mime = 'text/plain'
 
-    # ذخیره موقت
     output_path = os.path.join(UPLOAD_DIR, f"{job_id}_translated{ext}")
     with open(output_path, 'w', encoding='utf-8-sig') as f:
         f.write(content)
@@ -281,63 +263,66 @@ def download_sub(job_id):
         output_path,
         as_attachment=True,
         download_name=f"{original_name}_{job.get('target_language', 'translated')}{ext}",
-        mimetype=mime
+        mimetype='text/plain',
     )
 
 
 @app.route("/api/test", methods=["POST"])
 def test_connection():
-    """تست اتصال به API از سمت سرور (بدون مشکل CORS) — خطای واقعی رو برمیگردونه."""
-    import requests as _rq
+    """Check the provider from the server so the browser never hits CORS."""
     data = request.json or {}
-    api_key = data.get("api_key") or get_api_key()
     config = load_config()
+    api_key = data.get("api_key") or get_api_key()
+    provider = data.get("provider") or config.get("provider", "openai")
     base_url = (data.get("base_url") or config.get("base_url", "https://api.openai.com/v1")).rstrip("/")
     model = data.get("model") or config.get("default_model", DEFAULT_MODEL)
+
     if not api_key:
-        return jsonify({"ok": False, "error": "کلید API تنظیم نشده"}), 400
+        return jsonify({"ok": False, "error": "No API key configured."}), 400
+
     try:
-        r = _rq.get(f"{base_url}/models", headers={"Authorization": f"Bearer {api_key}"}, timeout=20)
+        if provider == "google":
+            model = model if model.startswith("gemini") else GOOGLE_MODEL
+            r = http.get(f"{GOOGLE_ENDPOINT}/{model}", params={"key": api_key}, timeout=20)
+            if r.status_code == 200:
+                display = r.json().get("displayName", model)
+                return jsonify({"ok": True, "message": f"Google AI Studio connection successful — {display}"})
+            return jsonify({"ok": False, "error": f"Google API returned {r.status_code}: {r.text[:300]}"})
+
+        r = http.get(f"{base_url}/models", headers={"Authorization": f"Bearer {api_key}"}, timeout=20)
         if r.status_code == 200:
             try:
                 ids = [m.get("id", "") for m in r.json().get("data", [])][:8]
             except Exception:
                 ids = []
             hit = any(model in (i or "") or (i or "") in model for i in ids)
-            msg = f"اتصال موفق — مدل «{model}» " + ("در لیست مدلها هست ✅" if hit else "در لیست مدلها دیده نشد ⚠️ (اسم مدل رو چک کن)")
-            return jsonify({"ok": True, "message": msg, "models": ", ".join(ids) if ids else ""})
-        return jsonify({"ok": False, "error": f"API خطای {r.status_code} داد: {r.text[:300]}"}), 200
+            msg = f"Connection successful — model \"{model}\" " + (
+                "is available." if hit else "was not found in the model list (check the name)."
+            )
+            return jsonify({"ok": True, "message": msg, "models": ", ".join(ids)})
+        return jsonify({"ok": False, "error": f"API returned {r.status_code}: {r.text[:300]}"})
     except Exception as e:
-        return jsonify({"ok": False, "error": f"اتصال برقرار نشد: {str(e)[:300]}"}), 200
+        return jsonify({"ok": False, "error": f"Connection failed: {str(e)[:300]}"})
 
 
 @app.route("/api/keys", methods=["GET"])
 def list_keys():
-    config = load_config()
-    keys = config.get("api_keys", [])
-    # مخفی کردن
-    safe = []
-    for i, k in enumerate(keys):
-        if k and len(k) > 12:
-            safe.append({"index": i, "masked": k[:8] + "..." + k[-4:], "has_key": True})
-        elif k:
-            safe.append({"index": i, "masked": "***", "has_key": True})
-    return jsonify({"keys": safe})
+    keys = load_config().get("api_keys", [])
+    return jsonify({"keys": [
+        {"index": i, "masked": mask_key(k), "has_key": True} for i, k in enumerate(keys) if k
+    ]})
 
 
 @app.route("/api/keys", methods=["POST"])
 def add_key():
-    data = request.json
-    key = data.get("key", "").strip()
+    key = (request.json or {}).get("key", "").strip()
     if not key:
-        return jsonify({"error": "کلید خالی است"}), 400
+        return jsonify({"error": "The key is empty."}), 400
 
     config = load_config()
-    if "api_keys" not in config:
-        config["api_keys"] = []
-    config["api_keys"].append(key)
+    config.setdefault("api_keys", []).append(key)
     save_config(config)
-    return jsonify({"ok": True, "message": "کلید اضافه شد"})
+    return jsonify({"ok": True, "message": "Key added."})
 
 
 @app.route("/api/keys/<int:index>", methods=["DELETE"])
@@ -349,7 +334,7 @@ def delete_key(index):
         config["api_keys"] = keys
         save_config(config)
         return jsonify({"ok": True})
-    return jsonify({"error": "کلید یافت نشد"}), 404
+    return jsonify({"error": "Key not found."}), 404
 
 
 if __name__ == "__main__":
