@@ -443,13 +443,15 @@
         
         .target-language { max-width: 420px; margin: 0 auto 20px; text-align: right; }
         .target-language small { display: block; margin-top: 8px; color: #b7c3d3; }
-        .target-language input { background: #101827; border: 1px solid #52627c; color: #f5f7fa; border-radius: 10px; padding: 13px 15px; width: 100%; font: inherit; }
+        .target-language input, .target-language select { background: #101827; border: 1px solid #52627c; color: #f5f7fa; border-radius: 10px; padding: 13px 15px; width: 100%; font: inherit; }
         body { color: #f5f7fa; }
         .header h1, .column-title, .settings-section h3 { color: #ffb14a; }
         .header p, .stat-label, .upload-hint { color: #c5cfdd; }
         .stat-card, .column, .settings-section { border-color: #36465f; }
         .btn-primary { background: #ffb14a; color: #172033; font-weight: 700; }
         .btn-secondary { color: #ffb14a; border-color: #ffb14a; }
+        .provider-help { display: none; }
+        .language-switcher { direction: ltr; display: flex; gap: 8px; margin-bottom: 16px; }
         .target-language input:focus-visible, button:focus-visible, .upload-area:focus-visible { outline: 3px solid #ffb14a; outline-offset: 3px; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
         /* Responsive */
@@ -464,15 +466,16 @@
     <div class="container">
         <div class="header">
             <h1>🎬 ترجمهٔ زیرنویس فیلم و سریال</h1>
-            <p style="margin-top:8px; font-size:0.85em;">این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود.</p>
-            <p>فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید.</p>
+            <p data-fa="این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود." data-en="This is a static page; online translation requires the Flask service to be deployed." style="margin-top:8px; font-size:0.85em;">این صفحه ایستا است؛ برای ترجمهٔ آنلاین، سرویس Flask باید deploy شود.</p>
+            <p data-fa="فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید." data-en="Upload an SRT or ASS/SSA file, choose a target language, and download the translation.">فایل SRT یا ASS/SSA را بارگذاری کنید، زبان مقصد را انتخاب کنید و ترجمه را دریافت کنید.</p>
         </div>
 
         <div id="message" class="message"></div>
 
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('translate', this)">📝 ترجمه</button>
-            <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ تنظیمات</button>
+            <div class="language-switcher"><button class="tab-btn active" onclick="switchUiLanguage('fa')">فارسی</button><button class="tab-btn" onclick="switchUiLanguage('en')">English</button></div>
+            <button class="tab-btn active" onclick="switchTab('translate', this)">📝 ترجمه / Translate</button>
+            <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ تنظیمات / Settings</button>
         </div>
 
         <!-- Tab: Translate -->
@@ -480,7 +483,8 @@
             <div id="upload-section">
                 <div class="form-group target-language">
                     <label for="target-language">زبان مقصد</label>
-                    <input type="text" id="target-language" value="Persian" maxlength="80" placeholder="مثلاً Spanish یا فارسی" autocomplete="off">
+                    <select id="target-language"><option>Arabic</option><option>Chinese</option><option>English</option><option selected>Persian</option><option>French</option><option>German</option><option>Hindi</option><option>Italian</option><option>Japanese</option><option>Korean</option><option>Portuguese</option><option>Russian</option><option>Spanish</option><option>Turkish</option><option>Urdu</option><option>Other</option></select>
+                    <input type="text" id="custom-target-language" maxlength="80" placeholder="Other language (type manually)" autocomplete="off" style="display:none;margin-top:8px">
                     <small>مثلاً Spanish، Español یا فارسی</small>
                 </div>
                 <div class="upload-area" id="dropZone">
@@ -570,8 +574,10 @@
                 <h3>🤖 تنظیمات مدل</h3>
                 
                 <div class="form-group">
-                    <label>Base URL (آدرس API)</label>
+                    <label for="provider">Provider</label>
+                    <select id="provider"><option value="openai">OpenAI-compatible API</option><option value="google">Google AI Studio (Gemini)</option></select>
                     <input type="text" id="base-url" placeholder="https://api.openai.com/v1">
+                    <div class="provider-help" id="provider-help">Google AI Studio: open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, sign in, click <b>Create API key</b>, then paste the key here. Keep it private.</div>
                 </div>
 
                 <div class="form-group">
@@ -604,7 +610,8 @@
                 apiKey: c.apiKey || '',
                 baseUrl: (c.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, ''),
                 model: c.model || DEFAULT_MODEL,
-                batchSize: Math.min(50, Math.max(1, parseInt(c.batchSize) || 20))
+                batchSize: Math.min(50, Math.max(1, parseInt(c.batchSize) || 20)),
+                provider: c.provider || 'openai'
             };
         }
 
@@ -627,6 +634,16 @@
 
             if (tab === 'settings') loadSettings();
         }
+
+        function switchUiLanguage(lang) {
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+            document.querySelectorAll('[data-fa]').forEach(el => { el.textContent = el.dataset[lang] || el.dataset.fa; });
+        }
+
+        document.getElementById('target-language').addEventListener('change', e => {
+            document.getElementById('custom-target-language').style.display = e.target.value === 'Other' ? 'block' : 'none';
+        });
 
         // Messages
         function showMessage(text, type) {
@@ -747,22 +764,27 @@
             texts.forEach((t, i) => parts.push(`${i + 1}. ${t}`));
             if (after.length) parts.push('\nNext lines (for context only, do NOT translate these):\n' + after.map(b => `[context] ${b.text}`).join('\n'));
             parts.push(`\nTranslate exactly ${texts.length} lines into ${targetLanguage}. Output ONLY the translations, one per line, numbered 1 through ${texts.length}.`);
-            const res = await fetch(cfg.baseUrl + '/chat/completions', {
+            const endpoint = cfg.provider === 'google'
+                ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`
+                : cfg.baseUrl + '/chat/completions';
+            const request = cfg.provider === 'google' ? {
+                contents: [{ parts: [{ text: SYSTEM_PROMPT + '\n\n' + parts.join('\n\n') }] }],
+                generationConfig: { temperature: 0.3, maxOutputTokens: 4096 }
+            } : {
+                model: cfg.model,
+                messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: parts.join('\n\n') }],
+                temperature: 0.3,
+                max_tokens: 4096
+            };
+            const res = await fetch(endpoint, {
                 method: 'POST',
-                headers: { 'Authorization': 'Bearer ' + cfg.apiKey, 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    model: cfg.model,
-                    messages: [
-                        { role: 'system', content: SYSTEM_PROMPT },
-                        { role: 'user', content: parts.join('\n\n') }
-                    ],
-                    temperature: 0.3,
-                    max_tokens: 4096
-                })
+                headers: cfg.provider === 'google' ? { 'Content-Type': 'application/json' } : { 'Authorization': 'Bearer ' + cfg.apiKey, 'Content-Type': 'application/json' },
+                body: JSON.stringify(request)
             });
             if (!res.ok) throw new Error('API ' + res.status + ': ' + (await res.text()).slice(0, 200));
             const data = await res.json();
-            const tr = extractTranslation(data.choices[0].message.content);
+            const content = cfg.provider === 'google' ? (data.candidates?.[0]?.content?.parts?.[0]?.text || '') : data.choices[0].message.content;
+            const tr = extractTranslation(content);
             while (tr.length < texts.length) tr.push('');
             return tr.slice(0, texts.length);
         }
@@ -891,7 +913,8 @@
         async function startTranslation() {
             if (translating || !blocks.length) return;
             const cfg = getCfg();
-            const targetLanguage = document.getElementById('target-language').value.trim();
+            const targetSelect = document.getElementById('target-language');
+            const targetLanguage = targetSelect.value === 'Other' ? document.getElementById('custom-target-language').value.trim() : targetSelect.value;
             if (!targetLanguage || targetLanguage.length > 80) return showMessage('زبان مقصد را وارد کنید (حداکثر ۸۰ نویسه)', 'error');
             if (!cfg.apiKey) {
                 showMessage('کلید API را در تب تنظیمات وارد کنید', 'error');
@@ -989,7 +1012,14 @@
             document.getElementById('base-url').value = raw.baseUrl || 'https://api.openai.com/v1';
             document.getElementById('model-name').value = raw.model || DEFAULT_MODEL;
             document.getElementById('batch-size').value = raw.batchSize || 20;
+            document.getElementById('provider').value = raw.provider || 'openai';
         }
+
+        document.getElementById('provider').addEventListener('change', e => {
+            document.getElementById('provider-help').style.display = e.target.value === 'google' ? 'block' : 'none';
+            document.getElementById('base-url').style.display = e.target.value === 'google' ? 'none' : 'block';
+            if (e.target.value === 'google') document.getElementById('model-name').value = 'gemini-2.0-flash';
+        });
 
         function saveSettings() {
             const batch = Math.min(50, Math.max(1, parseInt(document.getElementById('batch-size').value) || 20));
@@ -997,7 +1027,8 @@
                 apiKey: document.getElementById('api-key').value.trim(),
                 baseUrl: document.getElementById('base-url').value.trim() || 'https://api.openai.com/v1',
                 model: document.getElementById('model-name').value.trim() || DEFAULT_MODEL,
-                batchSize: batch
+                batchSize: batch,
+                provider: document.getElementById('provider').value
             }));
             showMessage('تنظیمات در مرورگر ذخیره شد', 'success');
         }
@@ -1020,15 +1051,17 @@
                 return;
             }
             try {
-                const res = await fetch(baseUrl + '/models', {
-                    headers: { 'Authorization': 'Bearer ' + apiKey }
-                });
+                const google = document.getElementById('provider').value === 'google';
+                const res = await fetch(google
+                    ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}?key=${encodeURIComponent(apiKey)}`
+                    : baseUrl + '/models', { headers: google ? {} : { 'Authorization': 'Bearer ' + apiKey } });
                 if (!res.ok) {
                     const t = await res.text();
                     box.style.color = '#ef5350';
                     box.textContent = `❌ API خطای ${res.status} داد: ` + t.slice(0, 200);
                 } else {
                     const data = await res.json();
+                    if (google) { box.style.color = '#4caf50'; box.textContent = `✅ Google AI Studio connection successful — ${data.displayName || model}`; btn.disabled = false; return; }
                     const ids = (data.data || []).map(m => m.id).slice(0, 8);
                     const hit = ids.some(i => i && (i.includes(model) || model.includes(i)));
                     box.style.color = '#4caf50';
